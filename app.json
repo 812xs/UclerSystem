@@ -26,7 +26,11 @@
       "backgroundColor": "#FFFFFF"
     },
     "platforms": [
-      "android"
-    ]
+      "android",
+      "web"
+    ],
+    "web": {
+      "bundler": "metro"
+    }
   }
 }
