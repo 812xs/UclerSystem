@@ -1,4 +1,4 @@
-name: Build APK ve IPA
+name: Build APK
 
 on:
   workflow_dispatch:
@@ -40,41 +40,9 @@ jobs:
           name: UclerMakina-apk
           path: UclerMakina.apk
 
-  ios:
-    name: iOS IPA (imzasız)
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-      - name: Bağımlılıkları kur
-        run: |
-          npm install
-          npx expo install --fix
-      - name: Native iOS projesini üret
-        run: npx expo prebuild --platform ios
-      - name: IPA derle (imzasız)
-        working-directory: ios
-        run: |
-          WS=$(ls -d *.xcworkspace | head -n 1)
-          SCHEME="${WS%.xcworkspace}"
-          xcodebuild -workspace "$WS" -scheme "$SCHEME" \
-            -configuration Release -sdk iphoneos \
-            -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
-            build
-          mkdir -p Payload
-          cp -R build/Build/Products/Release-iphoneos/*.app Payload/
-          zip -qry UclerMakina.ipa Payload
-      - uses: actions/upload-artifact@v4
-        with:
-          name: UclerMakina-ipa
-          path: ios/UclerMakina.ipa
-
   release:
     name: Release'e yükle (zip'siz indirme)
-    needs: [android, ios]
+    needs: [android]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -86,6 +54,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete latest --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag || true
-          gh release create latest out/UclerMakina.apk out/UclerMakina.ipa \
+          gh release create latest out/UclerMakina.apk \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title "Son derleme" --notes "APK (Android) ve imzasız IPA (iOS). Commit: $GITHUB_SHA"
+            --title "Son derleme" --notes "Android APK. Commit: $GITHUB_SHA"
