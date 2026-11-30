@@ -4,7 +4,6 @@ dist/
 web-build/
 *.apk
 *.aab
-*.ipa
 *.jks
 *.p8
 *.p12
