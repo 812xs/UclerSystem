@@ -5,6 +5,9 @@ on:
   push:
     branches: [main]
 
+permissions:
+  contents: write
+
 jobs:
   android:
     name: Android APK
@@ -27,10 +30,15 @@ jobs:
       - name: APK derle
         working-directory: android
         run: ./gradlew assembleRelease --no-daemon
+      - name: APK imzasını doğrula
+        run: |
+          APKSIGNER=$(ls $ANDROID_HOME/build-tools/*/apksigner | sort | tail -n 1)
+          cp android/app/build/outputs/apk/release/app-release.apk UclerMakina.apk
+          "$APKSIGNER" verify --verbose UclerMakina.apk
       - uses: actions/upload-artifact@v4
         with:
           name: UclerMakina-apk
-          path: android/app/build/outputs/apk/release/*.apk
+          path: UclerMakina.apk
 
   ios:
     name: iOS IPA (imzasız)
@@ -63,3 +71,21 @@ jobs:
         with:
           name: UclerMakina-ipa
           path: ios/UclerMakina.ipa
+
+  release:
+    name: Release'e yükle (zip'siz indirme)
+    needs: [android, ios]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - name: Release oluştur
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete latest --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag || true
+          gh release create latest out/UclerMakina.apk out/UclerMakina.ipa \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Son derleme" --notes "APK (Android) ve imzasız IPA (iOS). Commit: $GITHUB_SHA"
