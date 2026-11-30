@@ -45,7 +45,7 @@ jobs:
           npm install
           npx expo install --fix
       - name: Native iOS projesini üret
-        run: npx expo prebuild --platform ios --no-install
+        run: npx expo prebuild --platform ios
       - name: IPA derle (imzasız)
         working-directory: ios
         run: |
