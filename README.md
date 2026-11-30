@@ -93,5 +93,5 @@ npm run build:ios
 
 ### Notlar
 
-- Uygulama ikonu ve açılış görseli henüz eklenmedi; mağaza yayını öncesi `app.json` içine `icon` ve `splash` eklenmeli.
+- Uygulama ikonu `assets/icon.png`, Android ikonu `assets/adaptive-icon.png`, açılış görseli `assets/splash-icon.png` (hepsi 1024x1024). Değiştirmek için aynı isimle üzerine yazın.
 - `.gitignore` imzalama dosyalarını (`*.jks`, `*.p8`, `*.p12`, `*.mobileprovision`) dışarıda bırakır; bunları depoya eklemeyin.

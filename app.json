@@ -7,7 +7,9 @@
     "userInterfaceStyle": "light",
     "backgroundColor": "#FFFFFF",
     "newArchEnabled": true,
-    "assetBundlePatterns": ["**/*"],
+    "assetBundlePatterns": [
+      "**/*"
+    ],
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.uclermakina.uclersystem",
@@ -19,6 +21,16 @@
     "android": {
       "package": "com.uclermakina.uclersystem",
       "versionCode": 1,
+      "backgroundColor": "#FFFFFF",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#1677FF"
+      }
+    },
+    "icon": "./assets/icon.png",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
       "backgroundColor": "#FFFFFF"
     }
   }
