@@ -168,6 +168,13 @@ export default function WorkerHomeScreen({ navigation }) {
                         >
                             <Text style={styles.otherButtonText}>İzin Formu</Text>
                         </Pressable>
+                        <Pressable
+                            style={[styles.otherButton, shadow.soft]}
+                            onPress={() => showToast('Durum bildirme yakında aktif olacak.', 'info')}
+                            accessibilityRole="button"
+                        >
+                            <Text style={styles.otherButtonText}>Durum Bildir</Text>
+                        </Pressable>
                     </View>
                 </AnimatedCard>
 

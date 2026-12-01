@@ -153,7 +153,7 @@ export default function AccountScreen() {
                 {/* İstatistikler & Bilgi Kartı */}
                 <FadeInView delay={160}>
                     <View style={[styles.card, shadow.soft]}>
-                        <Text style={styles.cardTitle}>Hesap Bilgileri</Text>
+                        <Text style={styles.cardTitle}>Uygulama Bilgileri</Text>
 
                         <View style={styles.statRow}>
                             <Text style={styles.statLabel}>Tanımlı Makina Sayısı</Text>

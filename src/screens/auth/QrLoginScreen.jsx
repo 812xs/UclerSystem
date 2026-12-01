@@ -1,6 +1,9 @@
 import { CameraView, useCameraPermissions } from 'expo-camera';
+import * as ImagePicker from 'expo-image-picker';
+import { BarCodeScanner } from 'expo-barcode-scanner';
 import React, { useRef, useState } from 'react';
 import {
+    ActivityIndicator,
     Pressable,
     StyleSheet,
     Text,
@@ -17,10 +20,11 @@ import { colors, radius, typography } from '../../theme';
 export default function QrLoginScreen({ navigation }) {
     const [permission, requestPermission] = useCameraPermissions();
     const [loading, setLoading] = useState(false);
+    const [galleryLoading, setGalleryLoading] = useState(false);
     const processingRef = useRef(false);
     const setSession = useAuthStore((s) => s.setSession);
 
-    const handleBarCodeScanned = async ({ data }) => {
+    const processQrData = async (data) => {
         if (processingRef.current) return;
         processingRef.current = true;
 
@@ -30,13 +34,35 @@ export default function QrLoginScreen({ navigation }) {
 
         if (error) {
             showToast(error, 'error');
-            setTimeout(() => {
-                processingRef.current = false;
-            }, 2000);
+            setTimeout(() => { processingRef.current = false; }, 2000);
             return;
         }
 
         setSession(user);
+    };
+
+    const handleBarCodeScanned = ({ data }) => processQrData(data);
+
+    const handlePickFromGallery = async () => {
+        setGalleryLoading(true);
+        const result = await ImagePicker.launchImageLibraryAsync({
+            mediaTypes: ImagePicker.MediaTypeOptions.Images,
+            allowsEditing: false,
+            quality: 1,
+        });
+        setGalleryLoading(false);
+
+        if (result.canceled) return;
+
+        const uri = result.assets[0].uri;
+        const scanned = await BarCodeScanner.scanFromURLAsync(uri, [BarCodeScanner.Constants.BarCodeType.qr]);
+
+        if (!scanned || scanned.length === 0) {
+            showToast('Görselde QR kod bulunamadı.', 'error');
+            return;
+        }
+
+        processQrData(scanned[0].data);
     };
 
     if (!permission) {
@@ -56,19 +82,17 @@ export default function QrLoginScreen({ navigation }) {
                     <Text style={styles.infoText}>
                         QR kod okutmak için kamera iznine ihtiyaç var.
                     </Text>
-                    <Pressable
-                        style={styles.permissionButton}
-                        onPress={requestPermission}
-                        accessibilityRole="button"
-                    >
-                        <Text style={styles.permissionButtonText}>İzin Ver</Text>
+                    <Pressable style={styles.primaryButton} onPress={requestPermission} accessibilityRole="button">
+                        <Text style={styles.primaryButtonText}>İzin Ver</Text>
                     </Pressable>
-                    <Pressable
-                        style={styles.backButton}
-                        onPress={() => navigation.goBack()}
-                        accessibilityRole="button"
-                    >
-                        <Text style={styles.backButtonText}>Geri Dön</Text>
+                    <Pressable style={[styles.outlineButton, { marginTop: 10 }]} onPress={handlePickFromGallery} accessibilityRole="button">
+                        {galleryLoading
+                            ? <ActivityIndicator color={colors.primary} size="small" />
+                            : <Text style={styles.outlineButtonText}>Galeriden Seç</Text>
+                        }
+                    </Pressable>
+                    <Pressable style={[styles.outlineButton, { marginTop: 10 }]} onPress={() => navigation.goBack()} accessibilityRole="button">
+                        <Text style={styles.outlineButtonText}>Geri Dön</Text>
                     </Pressable>
                 </View>
             </SafeAreaView>
@@ -96,11 +120,19 @@ export default function QrLoginScreen({ navigation }) {
                 </View>
 
                 <Pressable
-                    style={styles.backButton}
-                    onPress={() => navigation.goBack()}
+                    style={styles.galleryButton}
+                    onPress={handlePickFromGallery}
+                    disabled={galleryLoading}
                     accessibilityRole="button"
                 >
-                    <Text style={styles.backButtonText}>Şifre ile Giriş Yap</Text>
+                    {galleryLoading
+                        ? <ActivityIndicator color={colors.primary} size="small" />
+                        : <Text style={styles.galleryButtonText}>Galeriden Seç</Text>
+                    }
+                </Pressable>
+
+                <Pressable style={styles.outlineButton} onPress={() => navigation.goBack()} accessibilityRole="button">
+                    <Text style={styles.outlineButtonText}>Şifre ile Giriş Yap</Text>
                 </Pressable>
             </View>
             <LoadingOverlay visible={loading} />
@@ -135,19 +167,19 @@ const styles = StyleSheet.create({
         ...typography.body,
         color: colors.textSecondary,
         textAlign: 'center',
-        marginBottom: 32,
+        marginBottom: 28,
     },
     cameraWrap: {
-        width: 280,
-        height: 280,
+        width: 320,
+        height: 320,
         borderRadius: radius.lg,
         overflow: 'hidden',
         position: 'relative',
-        marginBottom: 32,
+        marginBottom: 20,
     },
     camera: {
-        width: 280,
-        height: 280,
+        width: 320,
+        height: 320,
     },
     overlay: {
         ...StyleSheet.absoluteFillObject,
@@ -155,8 +187,8 @@ const styles = StyleSheet.create({
         justifyContent: 'center',
     },
     frame: {
-        width: 200,
-        height: 200,
+        width: 230,
+        height: 230,
         borderWidth: 2,
         borderColor: colors.primary,
         borderRadius: radius.md,
@@ -168,20 +200,36 @@ const styles = StyleSheet.create({
         textAlign: 'center',
         marginBottom: 24,
     },
-    permissionButton: {
+    primaryButton: {
         backgroundColor: colors.primary,
         borderRadius: radius.md,
         height: 50,
         paddingHorizontal: 32,
         alignItems: 'center',
         justifyContent: 'center',
-        marginBottom: 12,
+        width: '100%',
     },
-    permissionButtonText: {
+    primaryButtonText: {
         ...typography.button,
         color: colors.white,
     },
-    backButton: {
+    galleryButton: {
+        backgroundColor: colors.backgroundSecondary,
+        borderRadius: radius.md,
+        height: 50,
+        paddingHorizontal: 32,
+        alignItems: 'center',
+        justifyContent: 'center',
+        width: '100%',
+        borderWidth: 1,
+        borderColor: colors.border,
+        marginBottom: 12,
+    },
+    galleryButtonText: {
+        ...typography.button,
+        color: colors.text,
+    },
+    outlineButton: {
         borderWidth: 1.5,
         borderColor: colors.primary,
         borderRadius: radius.md,
@@ -189,8 +237,9 @@ const styles = StyleSheet.create({
         paddingHorizontal: 32,
         alignItems: 'center',
         justifyContent: 'center',
+        width: '100%',
     },
-    backButtonText: {
+    outlineButtonText: {
         ...typography.button,
         color: colors.primary,
     },

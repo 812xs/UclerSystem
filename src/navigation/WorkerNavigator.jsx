@@ -141,6 +141,7 @@ export default function WorkerNavigator({ role }) {
                 options={{
                     headerShown: false,
                     tabBarIcon: ({ color }) => <HomeIcon color={color} size={22} />,
+                    unmountOnBlur: true,
                 }}
             />
             <Tab.Screen
