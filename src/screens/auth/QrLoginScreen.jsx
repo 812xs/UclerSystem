@@ -1,6 +1,5 @@
-import { CameraView, useCameraPermissions } from 'expo-camera';
+import { CameraView, useCameraPermissions, scanFromURLAsync } from 'expo-camera';
 import * as ImagePicker from 'expo-image-picker';
-import { BarCodeScanner } from 'expo-barcode-scanner';
 import React, { useRef, useState } from 'react';
 import {
     ActivityIndicator,
@@ -55,7 +54,7 @@ export default function QrLoginScreen({ navigation }) {
         if (result.canceled) return;
 
         const uri = result.assets[0].uri;
-        const scanned = await BarCodeScanner.scanFromURLAsync(uri, [BarCodeScanner.Constants.BarCodeType.qr]);
+        const scanned = await scanFromURLAsync(uri, ['qr']);
 
         if (!scanned || scanned.length === 0) {
             showToast('Görselde QR kod bulunamadı.', 'error');
