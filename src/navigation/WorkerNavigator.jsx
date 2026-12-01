@@ -1,12 +1,12 @@
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import React from 'react';
-import { View } from 'react-native';
 import Svg, { Path, Circle } from 'react-native-svg';
 
 import WorkerHomeScreen from '../screens/worker/WorkerHomeScreen';
 import WorkerMachinesScreen from '../screens/worker/WorkerMachinesScreen';
 import WorkerJobsScreen from '../screens/worker/WorkerJobsScreen';
+import AccountScreen from '../screens/worker/AccountScreen';
 import MachineScanScreen from '../screens/worker/MachineScanScreen';
 import PartScanScreen from '../screens/worker/PartScanScreen';
 import PartOperationScreen from '../screens/worker/PartOperationScreen';
@@ -24,12 +24,16 @@ import { colors, motion } from '../theme';
 const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();
 
-const stackScreenOptions = {
+const headerOptions = {
     headerStyle: { backgroundColor: colors.background },
     headerTintColor: colors.text,
     headerTitleStyle: { fontWeight: '700', fontSize: 18 },
     headerShadowVisible: false,
     contentStyle: { backgroundColor: colors.background },
+};
+
+const stackScreenOptions = {
+    ...headerOptions,
     animation: 'fade_from_bottom',
     animationDuration: motion.screen,
 };
@@ -37,11 +41,7 @@ const stackScreenOptions = {
 function HomeStack() {
     return (
         <Stack.Navigator screenOptions={stackScreenOptions}>
-            <Stack.Screen
-                name="WorkerHome"
-                component={WorkerHomeScreen}
-                options={{ headerShown: false }}
-            />
+            <Stack.Screen name="WorkerHome" component={WorkerHomeScreen} options={{ headerShown: false }} />
             <Stack.Screen name="MachineScan" component={MachineScanScreen} options={{ title: 'Makina Ekle' }} />
             <Stack.Screen name="PartScan" component={PartScanScreen} options={{ title: 'Parça Tara' }} />
             <Stack.Screen name="PartOperation" component={PartOperationScreen} options={{ title: 'İşlem' }} />
@@ -118,7 +118,6 @@ export default function WorkerNavigator({ role }) {
     return (
         <Tab.Navigator
             screenOptions={{
-                headerShown: false,
                 tabBarActiveTintColor: colors.primary,
                 tabBarInactiveTintColor: colors.textSecondary,
                 tabBarStyle: {
@@ -133,12 +132,14 @@ export default function WorkerNavigator({ role }) {
                     fontSize: 11,
                     fontWeight: '600',
                 },
+                ...headerOptions,
             }}
         >
             <Tab.Screen
                 name="Ana Sayfa"
                 component={HomeStack}
                 options={{
+                    headerShown: false,
                     tabBarIcon: ({ color }) => <HomeIcon color={color} size={22} />,
                 }}
             />
@@ -161,20 +162,15 @@ export default function WorkerNavigator({ role }) {
                     name="Yönetim Paneli"
                     component={AdminStack}
                     options={{
+                        headerShown: false,
                         tabBarIcon: ({ color }) => <AdminIcon color={color} size={22} />,
                     }}
                 />
             )}
             <Tab.Screen
                 name="Hesabım"
-                component={WorkerHomeScreen}
-                listeners={{
-                    tabPress: (e) => {
-                        e.preventDefault();
-                    },
-                }}
+                component={AccountScreen}
                 options={{
-                    tabBarInactiveTintColor: colors.border,
                     tabBarIcon: ({ color }) => <AccountIcon color={color} size={22} />,
                 }}
             />
