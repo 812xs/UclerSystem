@@ -157,16 +157,6 @@ export default function WorkerNavigator({ role }) {
                     tabBarIcon: ({ color }) => <JobsIcon color={color} size={22} />,
                 }}
             />
-            {isAdmin && (
-                <Tab.Screen
-                    name="Yönetim Paneli"
-                    component={AdminStack}
-                    options={{
-                        headerShown: false,
-                        tabBarIcon: ({ color }) => <AdminIcon color={color} size={22} />,
-                    }}
-                />
-            )}
             <Tab.Screen
                 name="Hesabım"
                 component={AccountScreen}
@@ -174,6 +164,16 @@ export default function WorkerNavigator({ role }) {
                     tabBarIcon: ({ color }) => <AccountIcon color={color} size={22} />,
                 }}
             />
+            {isAdmin && (
+                <Tab.Screen
+                    name="Yönetim"
+                    component={AdminStack}
+                    options={{
+                        headerShown: false,
+                        tabBarIcon: ({ color }) => <AdminIcon color={color} size={22} />,
+                    }}
+                />
+            )}
         </Tab.Navigator>
     );
 }
