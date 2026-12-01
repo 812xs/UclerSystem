@@ -1,6 +1,5 @@
 import React, { useCallback, useState } from 'react';
 import {
-    Alert,
     FlatList,
     Pressable,
     RefreshControl,
@@ -11,6 +10,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 
+import ConfirmModal from '../../components/ConfirmModal';
 import EmptyState from '../../components/EmptyState';
 import LoadingOverlay from '../../components/LoadingOverlay';
 import { showToast } from '../../components/Toast';
@@ -33,6 +33,7 @@ export default function WorkerJobsScreen() {
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
     const [completingId, setCompletingId] = useState(null);
+    const [confirmItem, setConfirmItem] = useState(null);
     const [page, setPage] = useState(1);
 
     const loadOperations = useCallback(async () => {
@@ -56,29 +57,19 @@ export default function WorkerJobsScreen() {
         setRefreshing(false);
     };
 
-    const handleComplete = (item) => {
-        Alert.alert(
-            'İşi Bitir',
-            `"${item.part_name}" parçasını bitirdiğinizi onaylıyor musunuz?`,
-            [
-                { text: 'Vazgeç', style: 'cancel' },
-                {
-                    text: 'Evet, Bitirdim',
-                    style: 'destructive',
-                    onPress: async () => {
-                        setCompletingId(item.id);
-                        const { error } = await completeOperation(item.id);
-                        setCompletingId(null);
-                        if (error) {
-                            showToast(error, 'error');
-                            return;
-                        }
-                        showToast(`"${item.part_name}" işi tamamlandı.`, 'success');
-                        setOperations((prev) => prev.filter((op) => op.id !== item.id));
-                    },
-                },
-            ]
-        );
+    const handleConfirmComplete = async () => {
+        if (!confirmItem) return;
+        const item = confirmItem;
+        setCompletingId(item.id);
+        setConfirmItem(null);
+        const { error } = await completeOperation(item.id);
+        setCompletingId(null);
+        if (error) {
+            showToast(error, 'error');
+            return;
+        }
+        showToast(`"${item.part_name}" işi tamamlandı.`, 'success');
+        setOperations((prev) => prev.filter((op) => op.id !== item.id));
     };
 
     const paginatedData = operations.slice(0, page * PAGE_SIZE);
@@ -91,27 +82,26 @@ export default function WorkerJobsScreen() {
 
         return (
             <View style={[styles.card, shadow.soft]}>
-                <View style={styles.cardHeader}>
-                    <View style={[styles.statusDot, { backgroundColor: accent }]} />
-                    <Text style={[styles.statusLabel, { color: accent }]}>
-                        {isContinue ? 'Devam Ediyor' : 'İşleme Alındı'}
-                    </Text>
-                    <Text style={styles.date}>{formatDate(item.updated_at)}</Text>
+                <View style={styles.cardTop}>
+                    <View style={styles.cardHeader}>
+                        <View style={[styles.statusDot, { backgroundColor: accent }]} />
+                        <Text style={[styles.statusLabel, { color: accent }]}>
+                            {isContinue ? 'Devam Ediyor' : 'İşleme Alındı'}
+                        </Text>
+                        <Text style={styles.date}>{formatDate(item.updated_at)}</Text>
+                    </View>
+                    <Pressable
+                        style={[styles.completeIconButton, isCompleting && styles.completeIconButtonDisabled]}
+                        onPress={() => setConfirmItem(item)}
+                        disabled={isCompleting}
+                        accessibilityRole="button"
+                        accessibilityLabel={`${item.part_name} işini bitir`}
+                    >
+                        <Text style={styles.completeIconText}>🛠</Text>
+                    </Pressable>
                 </View>
                 <Text style={styles.partName}>{item.part_name}</Text>
                 <Text style={styles.machineName}>{item.machine_name} Makinası</Text>
-
-                <Pressable
-                    style={[styles.completeButton, isCompleting && styles.completeButtonDisabled]}
-                    onPress={() => handleComplete(item)}
-                    disabled={isCompleting}
-                    accessibilityRole="button"
-                    accessibilityLabel={`${item.part_name} işini bitir`}
-                >
-                    <Text style={styles.completeButtonText}>
-                        {isCompleting ? 'İşleniyor...' : 'İşi Bitirdim'}
-                    </Text>
-                </Pressable>
             </View>
         );
     };
@@ -145,6 +135,17 @@ export default function WorkerJobsScreen() {
                 }
             />
             <LoadingOverlay visible={loading} />
+
+            <ConfirmModal
+                visible={!!confirmItem}
+                title="İşi Bitir"
+                message={confirmItem ? `"${confirmItem.part_name}" parçasını bitirdiğinizi onaylıyor musunuz?` : ''}
+                confirmLabel="Evet, Bitirdim"
+                cancelLabel="Vazgeç"
+                confirmDanger
+                onConfirm={handleConfirmComplete}
+                onCancel={() => setConfirmItem(null)}
+            />
         </SafeAreaView>
     );
 }
@@ -166,10 +167,15 @@ const styles = StyleSheet.create({
         padding: 16,
         marginBottom: 10,
     },
+    cardTop: {
+        flexDirection: 'row',
+        alignItems: 'flex-start',
+        marginBottom: 8,
+    },
     cardHeader: {
+        flex: 1,
         flexDirection: 'row',
         alignItems: 'center',
-        marginBottom: 8,
     },
     statusDot: {
         width: 8,
@@ -185,6 +191,22 @@ const styles = StyleSheet.create({
     date: {
         fontSize: 11,
         color: colors.textSecondary,
+        marginRight: 8,
+    },
+    completeIconButton: {
+        width: 36,
+        height: 36,
+        borderRadius: radius.md,
+        backgroundColor: '#dc2626',
+        alignItems: 'center',
+        justifyContent: 'center',
+        marginLeft: 8,
+    },
+    completeIconButtonDisabled: {
+        backgroundColor: colors.border,
+    },
+    completeIconText: {
+        fontSize: 16,
     },
     partName: {
         fontSize: 15,
@@ -195,21 +217,5 @@ const styles = StyleSheet.create({
     machineName: {
         fontSize: 13,
         color: colors.textSecondary,
-        marginBottom: 14,
-    },
-    completeButton: {
-        backgroundColor: '#dc2626',
-        borderRadius: radius.md,
-        height: 44,
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
-    completeButtonDisabled: {
-        backgroundColor: colors.border,
-    },
-    completeButtonText: {
-        fontSize: 14,
-        fontWeight: '700',
-        color: '#ffffff',
     },
 });

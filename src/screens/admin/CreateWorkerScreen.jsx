@@ -48,7 +48,7 @@ export default function CreateWorkerScreen({ navigation }) {
         navigation.navigate('QrDetail', {
             value: data.qr_value,
             label: data.full_name,
-            sublabel: 'İşçi QR Kodu',
+            sublabel: 'Çalışan QR Kodu',
         });
     };
 
@@ -64,7 +64,7 @@ export default function CreateWorkerScreen({ navigation }) {
                     showsVerticalScrollIndicator={false}
                 >
                     <View style={[styles.card, shadow.soft]}>
-                        <Text style={styles.cardTitle}>İşçi Bilgileri</Text>
+                        <Text style={styles.cardTitle}>Çalışan Bilgileri</Text>
 
                         <View style={styles.fieldGroup}>
                             <Text style={styles.label}>
@@ -74,7 +74,7 @@ export default function CreateWorkerScreen({ navigation }) {
                                 style={styles.input}
                                 value={fullName}
                                 onChangeText={setFullName}
-                                placeholder="İşçinin adını ve soyadını girin"
+                                placeholder="Çalışanın adını ve soyadını girin"
                                 placeholderTextColor={colors.textSecondary}
                                 autoCapitalize="words"
                                 autoCorrect={false}
@@ -102,7 +102,7 @@ export default function CreateWorkerScreen({ navigation }) {
 
                         <View style={styles.infoBox}>
                             <Text style={styles.infoText}>
-                                İşçi oluşturulduktan sonra QR kodu otomatik olarak görüntülenecektir.
+                                Çalışan oluşturulduktan sonra QR kodu otomatik olarak görüntülenecektir.
                                 Bu QR kodu yazdırıp işçiye verebilirsiniz.
                             </Text>
                         </View>
@@ -112,7 +112,7 @@ export default function CreateWorkerScreen({ navigation }) {
                             onPress={handleCreate}
                             accessibilityRole="button"
                         >
-                            <Text style={styles.createButtonText}>İşçi Oluştur</Text>
+                            <Text style={styles.createButtonText}>Çalışan Oluştur</Text>
                         </Pressable>
                     </View>
                 </ScrollView>

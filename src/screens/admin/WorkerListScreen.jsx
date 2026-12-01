@@ -52,7 +52,7 @@ export default function WorkerListScreen({ navigation }) {
                 navigation.navigate('QrDetail', {
                     value: item.qr_value,
                     label: item.full_name,
-                    sublabel: 'İşçi QR Kodu',
+                    sublabel: 'Çalışan QR Kodu',
                 })
             }
             accessibilityRole="button"
@@ -85,7 +85,7 @@ export default function WorkerListScreen({ navigation }) {
             >
                 <View style={styles.addButtonRow}>
                     <PlusIcon size={20} color={colors.white} />
-                    <Text style={[styles.addButtonText, { marginLeft: 8 }]}>Yeni İşçi Ekle</Text>
+                    <Text style={[styles.addButtonText, { marginLeft: 8 }]}>Yeni Çalışan Ekle</Text>
                 </View>
             </Pressable>
 
@@ -107,8 +107,8 @@ export default function WorkerListScreen({ navigation }) {
                 ListEmptyComponent={
                     !loading ? (
                         <EmptyState
-                            title="Henüz işçi eklenmedi"
-                            description="Yeni İşçi Ekle butonuna basarak işçi oluşturabilirsiniz."
+                            title="Henüz çalışan eklenmedi"
+                            description="Yeni Çalışan Ekle butonuna basarak işçi oluşturabilirsiniz."
                         />
                     ) : null
                 }

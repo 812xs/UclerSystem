@@ -96,7 +96,7 @@ export default function AccountScreen() {
                         <AvatarBlock name={profile?.full_name ?? ''} />
                         <Text style={styles.profileName}>{profile?.full_name ?? '—'}</Text>
                         <Text style={styles.profileRole}>
-                            {profile?.role === 'admin' ? 'Yönetici' : 'İşçi'}
+                            {profile?.role === 'admin' ? 'Yönetici' : 'Çalışan'}
                         </Text>
                         <View style={styles.divider} />
                         <View style={styles.profileMeta}>

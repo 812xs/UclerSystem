@@ -97,7 +97,7 @@ export default function ActiveOperationsScreen() {
                     !loading ? (
                         <EmptyState
                             title="Aktif üretim yok"
-                            description="İşçiler parça QR kodunu okutup işleme aldığında burada görünecek."
+                            description="Çalışanlar parça QR kodunu okutup işleme aldığında burada görünecek."
                         />
                     ) : null
                 }

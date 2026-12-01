@@ -31,3 +31,18 @@ export const startOrContinueOperation = (partId, machineId) =>
 
 export const completeOperation = (operationId) =>
     rpcAuth('worker_complete_operation', { p_operation_id: operationId });
+
+export const submitOvertimeForm = ({ department, workDate, startTime, endTime }) =>
+    rpcAuth('worker_submit_overtime', {
+        p_department: department,
+        p_work_date: workDate,
+        p_start_time: startTime,
+        p_end_time: endTime,
+    });
+
+export const submitLeaveForm = ({ department, leaveDate, reason }) =>
+    rpcAuth('worker_submit_leave', {
+        p_department: department,
+        p_leave_date: leaveDate,
+        p_reason: reason,
+    });

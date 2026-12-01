@@ -8,7 +8,7 @@ Fabrika üretim takip uygulaması: yönetici işçi/makina/parça tanımlar, iş
 
 - **Giriş:** yalnızca şifre (ad soyad sorulmaz) veya işçiye özel sabit QR kod. Şifreler benzersiz olmak zorundadır.
 - **Yönetici:** işçi (ad soyad + şifre), makina (ad) ve parça (ad + resim no) ekler; her biri için değişmeyen QR kod üretilir. Silme yoktur, QR kodlar sabit kalır. "Aktif İşlemler" ekranı işlemleri 5 sn'de bir yeniler.
-- **İşçi:** Makina QR okutarak makinayı hesabına ekler (aynı makina iki kez eklenemez). Parça QR okutunca hesabındaki makinalardan birini seçer:
+- **Çalışan:** Makina QR okutarak makinayı hesabına ekler (aynı makina iki kez eklenemez). Parça QR okutunca hesabındaki makinalardan birini seçer:
   - parça boşta ise "İşleme Başlıyorum" → yönetici: *"A Parçası X Tarafından B Makinasında İşleme Alındı."*
   - parça zaten işlemde ise "İşleme Devam Ediyorum" → yönetici: *"A Parçası Z Tarafından C Makinasında İşleme Devam Ediyor."*
 - QR içerikleri türe göre önek taşır (`UCLER:U:` işçi, `UCLER:M:` makina, `UCLER:P:` parça); yanlış türde kod okutulursa uygulama uyarır.

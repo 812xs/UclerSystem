@@ -11,10 +11,11 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 
+import ConfirmModal from '../../components/ConfirmModal';
 import EmptyState from '../../components/EmptyState';
 import LoadingOverlay from '../../components/LoadingOverlay';
 import { showToast } from '../../components/Toast';
-import { getWorkerMachines, getWorkerActiveOperations } from '../../services/workerService';
+import { getWorkerMachines, getWorkerActiveOperations, completeOperation } from '../../services/workerService';
 import useAuthStore from '../../store/authStore';
 import { colors, motion, radius, shadow, typography } from '../../theme';
 
@@ -69,6 +70,8 @@ export default function WorkerHomeScreen({ navigation }) {
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
     const [machinesExpanded, setMachinesExpanded] = useState(false);
+    const [confirmOp, setConfirmOp] = useState(null);
+    const [completingId, setCompletingId] = useState(null);
 
     const loadData = useCallback(async () => {
         const [machinesResult, opsResult] = await Promise.all([
@@ -93,6 +96,21 @@ export default function WorkerHomeScreen({ navigation }) {
         setRefreshing(true);
         await loadData();
         setRefreshing(false);
+    };
+
+    const handleConfirmComplete = async () => {
+        if (!confirmOp) return;
+        const op = confirmOp;
+        setCompletingId(op.id);
+        setConfirmOp(null);
+        const { error } = await completeOperation(op.id);
+        setCompletingId(null);
+        if (error) {
+            showToast(error, 'error');
+            return;
+        }
+        showToast(`"${op.part_name}" işi tamamlandı.`, 'success');
+        setActiveOps((prev) => prev.filter((o) => o.id !== op.id));
     };
 
     const visibleMachines = machinesExpanded ? machines : machines.slice(0, PAGE_SIZE);
@@ -156,14 +174,14 @@ export default function WorkerHomeScreen({ navigation }) {
                     <View style={styles.otherRow}>
                         <Pressable
                             style={[styles.otherButton, shadow.soft]}
-                            onPress={() => showToast('Mesai formu yakında aktif olacak.', 'info')}
+                            onPress={() => navigation.navigate('OvertimeForm')}
                             accessibilityRole="button"
                         >
                             <Text style={styles.otherButtonText}>Mesai Formu</Text>
                         </Pressable>
                         <Pressable
                             style={[styles.otherButton, shadow.soft]}
-                            onPress={() => showToast('İzin formu yakında aktif olacak.', 'info')}
+                            onPress={() => navigation.navigate('LeaveForm')}
                             accessibilityRole="button"
                         >
                             <Text style={styles.otherButtonText}>İzin Formu</Text>
@@ -186,14 +204,25 @@ export default function WorkerHomeScreen({ navigation }) {
                             <Text style={styles.emptyText}>Aktif işleminiz bulunmuyor.</Text>
                         </View>
                     ) : (
-                        activeOps.map((op, i) => (
+                        activeOps.map((op) => (
                             <View key={op.id} style={[styles.opCard, shadow.soft]}>
-                                <View style={styles.opCardHeader}>
-                                    <View style={[styles.statusDot, { backgroundColor: op.last_action === 'continue' ? '#d97706' : '#1a7f4b' }]} />
-                                    <Text style={[styles.opStatus, { color: op.last_action === 'continue' ? '#d97706' : '#1a7f4b' }]}>
-                                        {op.last_action === 'continue' ? 'Devam Ediyor' : 'İşleme Alındı'}
-                                    </Text>
-                                    <Text style={styles.opDate}>{formatDate(op.updated_at)}</Text>
+                                <View style={styles.opCardTop}>
+                                    <View style={styles.opCardHeader}>
+                                        <View style={[styles.statusDot, { backgroundColor: op.last_action === 'continue' ? '#d97706' : '#1a7f4b' }]} />
+                                        <Text style={[styles.opStatus, { color: op.last_action === 'continue' ? '#d97706' : '#1a7f4b' }]}>
+                                            {op.last_action === 'continue' ? 'Devam Ediyor' : 'İşleme Alındı'}
+                                        </Text>
+                                        <Text style={styles.opDate}>{formatDate(op.updated_at)}</Text>
+                                    </View>
+                                    <Pressable
+                                        style={[styles.completeIconButton, completingId === op.id && styles.completeIconButtonDisabled]}
+                                        onPress={() => setConfirmOp(op)}
+                                        disabled={completingId === op.id}
+                                        accessibilityRole="button"
+                                        accessibilityLabel={`${op.part_name} işini bitir`}
+                                    >
+                                        <Text style={styles.completeIconText}>🛠</Text>
+                                    </Pressable>
                                 </View>
                                 <Text style={styles.opName}>{op.part_name}</Text>
                                 <Text style={styles.opMachine}>{op.machine_name} Makinası</Text>
@@ -251,6 +280,17 @@ export default function WorkerHomeScreen({ navigation }) {
                 </AnimatedCard>
             </ScrollView>
             <LoadingOverlay visible={loading} />
+
+            <ConfirmModal
+                visible={!!confirmOp}
+                title="İşi Bitir"
+                message={confirmOp ? `"${confirmOp.part_name}" parçasını bitirdiğinizi onaylıyor musunuz?` : ''}
+                confirmLabel="Evet, Bitirdim"
+                cancelLabel="Vazgeç"
+                confirmDanger
+                onConfirm={handleConfirmComplete}
+                onCancel={() => setConfirmOp(null)}
+            />
         </SafeAreaView>
     );
 }
@@ -375,10 +415,30 @@ const styles = StyleSheet.create({
         padding: 14,
         marginBottom: 8,
     },
+    opCardTop: {
+        flexDirection: 'row',
+        alignItems: 'flex-start',
+        marginBottom: 6,
+    },
     opCardHeader: {
+        flex: 1,
         flexDirection: 'row',
         alignItems: 'center',
-        marginBottom: 6,
+    },
+    completeIconButton: {
+        width: 32,
+        height: 32,
+        borderRadius: radius.md,
+        backgroundColor: '#dc2626',
+        alignItems: 'center',
+        justifyContent: 'center',
+        marginLeft: 8,
+    },
+    completeIconButtonDisabled: {
+        backgroundColor: colors.border,
+    },
+    completeIconText: {
+        fontSize: 14,
     },
     statusDot: {
         width: 8,

@@ -1,4 +1,4 @@
--- worker_active_operations: İşçinin aktif işlemlerini döner
+-- worker_active_operations: Çalışanın aktif işlemlerini döner
 CREATE OR REPLACE FUNCTION worker_active_operations()
 RETURNS TABLE (
     id          uuid,

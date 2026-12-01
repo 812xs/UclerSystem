@@ -1,4 +1,4 @@
--- worker_get_profile: İşçinin profil bilgilerini ve istatistiklerini döner
+-- worker_get_profile: Çalışanın profil bilgilerini ve istatistiklerini döner
 CREATE OR REPLACE FUNCTION worker_get_profile()
 RETURNS jsonb
 LANGUAGE plpgsql
@@ -47,7 +47,7 @@ $$;
 REVOKE ALL ON FUNCTION worker_get_profile() FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION worker_get_profile() TO authenticated;
 
--- worker_change_password: İşçinin şifresini değiştirir
+-- worker_change_password: Çalışanın şifresini değiştirir
 CREATE OR REPLACE FUNCTION worker_change_password(
     p_current_password text,
     p_new_password     text

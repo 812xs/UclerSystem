@@ -12,7 +12,7 @@ export async function loginWithPassword(password) {
     return unpack(await rpc('app_login_password', { p_password: password, p_device: DEVICE_ID }));
 }
 
-/** İşçiye özel sabit QR kod ile giriş. */
+/** Çalışana özel sabit QR kod ile giriş. */
 export async function loginWithQr(qrData) {
     const { token, error } = parseQr(qrData, 'U');
     if (error) return { data: null, error };

@@ -270,7 +270,7 @@ begin
         where o.status = 'in_progress'), '[]'::jsonb);
 end $$;
 
--- ---------- İşçi ----------
+-- ---------- Çalışan ----------
 create or replace function worker_list_machines(p_token text)
 returns jsonb language plpgsql security definer
 set search_path = public, extensions as $$

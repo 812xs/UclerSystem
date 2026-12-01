@@ -1,4 +1,4 @@
--- worker_complete_operation: İşçi aktif işlemini tamamlar
+-- worker_complete_operation: Çalışan aktif işlemini tamamlar
 -- operations tablosunda status = 'completed' yapar
 -- operation_logs tablosuna 'complete' action kaydı ekler
 CREATE OR REPLACE FUNCTION worker_complete_operation(p_operation_id uuid)

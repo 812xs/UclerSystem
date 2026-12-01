@@ -19,7 +19,7 @@ ALTER TABLE part_operations
     CHECK (last_action IN ('start', 'continue', 'complete'));
 
 -- =====================================================================
--- worker_active_operations: İşçinin (veya adminin) aktif işlemlerini döner
+-- worker_active_operations: Çalışanın (veya adminin) aktif işlemlerini döner
 -- =====================================================================
 CREATE OR REPLACE FUNCTION worker_active_operations(p_token text)
 RETURNS jsonb
@@ -52,7 +52,7 @@ END;
 $$;
 
 -- =====================================================================
--- worker_complete_operation: İşçi aktif işlemini tamamlar
+-- worker_complete_operation: Çalışan aktif işlemini tamamlar
 -- =====================================================================
 CREATE OR REPLACE FUNCTION worker_complete_operation(p_token text, p_operation_id uuid)
 RETURNS jsonb

@@ -30,8 +30,8 @@ import { colors, radius, shadow, typography } from '../../theme';
 const MENU_ITEMS = [
     {
         key: 'workers',
-        label: 'İşçiler',
-        description: 'İşçi ekle ve QR kodlarını görüntüle',
+        label: 'Çalışanlar',
+        description: 'Çalışan ekle ve QR kodlarını görüntüle',
         screen: 'WorkerList',
         accentColor: '#1677FF',
     },
@@ -55,6 +55,20 @@ const MENU_ITEMS = [
         description: 'Anlık üretim durumunu takip et',
         screen: 'ActiveOperations',
         accentColor: '#1a7f4b',
+    },
+    {
+        key: 'completed',
+        label: 'Geçmiş Üretimler',
+        description: 'Tamamlanan tüm parça işlemlerini görüntüle',
+        screen: 'CompletedOperations',
+        accentColor: '#6b7280',
+    },
+    {
+        key: 'forms',
+        label: 'Alınan Formlar',
+        description: 'Mesai, izin ve durum raporlarını yönet',
+        screen: 'ReceivedForms',
+        accentColor: '#b45309',
     },
 ];
 

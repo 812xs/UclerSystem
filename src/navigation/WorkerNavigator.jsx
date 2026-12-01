@@ -10,11 +10,15 @@ import AccountScreen from '../screens/worker/AccountScreen';
 import MachineScanScreen from '../screens/worker/MachineScanScreen';
 import PartScanScreen from '../screens/worker/PartScanScreen';
 import PartOperationScreen from '../screens/worker/PartOperationScreen';
+import OvertimeFormScreen from '../screens/worker/OvertimeFormScreen';
+import LeaveFormScreen from '../screens/worker/LeaveFormScreen';
 import AdminPanelScreen from '../screens/admin/AdminPanelScreen';
 import WorkerListScreen from '../screens/admin/WorkerListScreen';
 import MachineListScreen from '../screens/admin/MachineListScreen';
 import PartListScreen from '../screens/admin/PartListScreen';
 import ActiveOperationsScreen from '../screens/admin/ActiveOperationsScreen';
+import CompletedOperationsScreen from '../screens/admin/CompletedOperationsScreen';
+import ReceivedFormsScreen from '../screens/admin/ReceivedFormsScreen';
 import QrDetailScreen from '../screens/admin/QrDetailScreen';
 import CreateWorkerScreen from '../screens/admin/CreateWorkerScreen';
 import CreateMachineScreen from '../screens/admin/CreateMachineScreen';
@@ -45,6 +49,8 @@ function HomeStack() {
             <Stack.Screen name="MachineScan" component={MachineScanScreen} options={{ title: 'Makina Ekle' }} />
             <Stack.Screen name="PartScan" component={PartScanScreen} options={{ title: 'Parça Tara' }} />
             <Stack.Screen name="PartOperation" component={PartOperationScreen} options={{ title: 'İşlem' }} />
+            <Stack.Screen name="OvertimeForm" component={OvertimeFormScreen} options={{ title: 'Mesai Formu' }} />
+            <Stack.Screen name="LeaveForm" component={LeaveFormScreen} options={{ title: 'İzin Formu' }} />
         </Stack.Navigator>
     );
 }
@@ -53,12 +59,14 @@ function AdminStack() {
     return (
         <Stack.Navigator screenOptions={stackScreenOptions}>
             <Stack.Screen name="AdminPanel" component={AdminPanelScreen} options={{ headerShown: false }} />
-            <Stack.Screen name="WorkerList" component={WorkerListScreen} options={{ title: 'İşçiler' }} />
+            <Stack.Screen name="WorkerList" component={WorkerListScreen} options={{ title: 'Çalışanlar' }} />
             <Stack.Screen name="MachineList" component={MachineListScreen} options={{ title: 'Makinalar' }} />
             <Stack.Screen name="PartList" component={PartListScreen} options={{ title: 'Parçalar' }} />
             <Stack.Screen name="ActiveOperations" component={ActiveOperationsScreen} options={{ title: 'Aktif Üretimler' }} />
+            <Stack.Screen name="CompletedOperations" component={CompletedOperationsScreen} options={{ title: 'Geçmiş Üretimler' }} />
+            <Stack.Screen name="ReceivedForms" component={ReceivedFormsScreen} options={{ title: 'Alınan Formlar' }} />
             <Stack.Screen name="QrDetail" component={QrDetailScreen} options={{ title: 'QR Kod' }} />
-            <Stack.Screen name="CreateWorker" component={CreateWorkerScreen} options={{ title: 'İşçi Ekle' }} />
+            <Stack.Screen name="CreateWorker" component={CreateWorkerScreen} options={{ title: 'Çalışan Ekle' }} />
             <Stack.Screen name="CreateMachine" component={CreateMachineScreen} options={{ title: 'Makina Ekle' }} />
             <Stack.Screen name="CreatePart" component={CreatePartScreen} options={{ title: 'Parça Ekle' }} />
         </Stack.Navigator>

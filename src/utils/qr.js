@@ -1,5 +1,5 @@
 // QR içerikleri tür öneklidir: işçi, makina ve parça kodları birbirine karışmaz.
-const NAMES = { U: 'işçi', M: 'makina', P: 'parça' };
+const NAMES = { U: 'Çalışan', M: 'makina', P: 'parça' };
 const PATTERN = /^UCLER:([UMP]):([0-9a-fA-F-]{36})$/;
 
 /**
