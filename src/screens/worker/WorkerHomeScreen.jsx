@@ -10,6 +10,8 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 
+import MachineIcon from '../../assets/icons/MachineIcon';
+import FadeInView from '../../components/FadeInView';
 import EmptyState from '../../components/EmptyState';
 import LoadingOverlay from '../../components/LoadingOverlay';
 import { showToast } from '../../components/Toast';
@@ -19,13 +21,13 @@ import { colors, radius, shadow, typography } from '../../theme';
 
 export default function WorkerHomeScreen({ navigation }) {
     const user = useAuthStore((s) => s.user);
-    const clearUser = useAuthStore((s) => s.clearUser);
+    const signOut = useAuthStore((s) => s.signOut);
     const [machines, setMachines] = useState([]);
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
 
     const loadMachines = useCallback(async () => {
-        const { data, error } = await getWorkerMachines(user.id);
+        const { data, error } = await getWorkerMachines();
         if (error) {
             showToast(error, 'error');
         } else {
@@ -49,10 +51,10 @@ export default function WorkerHomeScreen({ navigation }) {
     const renderMachine = ({ item }) => (
         <View style={[styles.machineCard, shadow.soft]}>
             <View style={styles.machineIcon}>
-                <Text style={styles.machineIconText}>M</Text>
+                <MachineIcon size={22} color={colors.primary} />
             </View>
             <View style={styles.machineInfo}>
-                <Text style={styles.machineName}>{item.machines.name}</Text>
+                <Text style={styles.machineName}>{item.name}</Text>
                 <Text style={styles.machineDate}>
                     {new Date(item.assigned_at).toLocaleDateString('tr-TR', {
                         day: '2-digit',
@@ -73,7 +75,7 @@ export default function WorkerHomeScreen({ navigation }) {
                 </View>
                 <Pressable
                     style={styles.logoutButton}
-                    onPress={clearUser}
+                    onPress={signOut}
                     accessibilityRole="button"
                     accessibilityLabel="Çıkış Yap"
                 >
@@ -106,7 +108,9 @@ export default function WorkerHomeScreen({ navigation }) {
             <FlatList
                 data={machines}
                 keyExtractor={(item) => item.id}
-                renderItem={renderMachine}
+                renderItem={(info) => (
+                    <FadeInView delay={Math.min(info.index, 8) * 110}>{renderMachine(info)}</FadeInView>
+                )}
                 contentContainerStyle={styles.list}
                 showsVerticalScrollIndicator={false}
                 refreshControl={
@@ -133,7 +137,7 @@ export default function WorkerHomeScreen({ navigation }) {
 const styles = StyleSheet.create({
     safe: {
         flex: 1,
-        backgroundColor: colors.backgroundSecondary,
+        backgroundColor: colors.background,
     },
     topBar: {
         flexDirection: 'row',

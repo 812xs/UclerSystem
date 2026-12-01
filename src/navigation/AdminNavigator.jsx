@@ -10,7 +10,7 @@ import WorkerListScreen from '../screens/admin/WorkerListScreen';
 import MachineListScreen from '../screens/admin/MachineListScreen';
 import PartListScreen from '../screens/admin/PartListScreen';
 import QrDetailScreen from '../screens/admin/QrDetailScreen';
-import { colors } from '../theme';
+import { colors, motion } from '../theme';
 
 const Stack = createNativeStackNavigator();
 
@@ -22,6 +22,9 @@ export default function AdminNavigator() {
                 headerTintColor: colors.text,
                 headerTitleStyle: { fontWeight: '700', fontSize: 18 },
                 headerShadowVisible: false,
+                contentStyle: { backgroundColor: colors.background },
+                animation: 'fade_from_bottom',
+                animationDuration: motion.screen,
             }}
         >
             <Stack.Screen

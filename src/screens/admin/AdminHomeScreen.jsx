@@ -2,6 +2,8 @@ import React from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import ChevronRightIcon from '../../assets/icons/ChevronRightIcon';
+import FadeInView from '../../components/FadeInView';
 import useAuthStore from '../../store/authStore';
 import { colors, radius, shadow, typography } from '../../theme';
 
@@ -38,7 +40,7 @@ const MENU_ITEMS = [
 
 export default function AdminHomeScreen({ navigation }) {
     const user = useAuthStore((s) => s.user);
-    const clearUser = useAuthStore((s) => s.clearUser);
+    const signOut = useAuthStore((s) => s.signOut);
 
     return (
         <SafeAreaView style={styles.safe} edges={['bottom']}>
@@ -49,7 +51,7 @@ export default function AdminHomeScreen({ navigation }) {
                 </View>
                 <Pressable
                     style={styles.logoutButton}
-                    onPress={clearUser}
+                    onPress={signOut}
                     accessibilityRole="button"
                     accessibilityLabel="Çıkış Yap"
                 >
@@ -63,9 +65,9 @@ export default function AdminHomeScreen({ navigation }) {
             >
                 <Text style={styles.sectionTitle}>Yönetim</Text>
 
-                {MENU_ITEMS.map((item) => (
+                {MENU_ITEMS.map((item, index) => (
+                    <FadeInView key={item.key} delay={index * 140}>
                     <Pressable
-                        key={item.key}
                         style={[styles.menuCard, shadow.soft]}
                         onPress={() => navigation.navigate(item.screen)}
                         accessibilityRole="button"
@@ -76,8 +78,9 @@ export default function AdminHomeScreen({ navigation }) {
                             <Text style={styles.menuLabel}>{item.label}</Text>
                             <Text style={styles.menuDescription}>{item.description}</Text>
                         </View>
-                        <Text style={styles.menuArrow}>›</Text>
+                        <ChevronRightIcon size={22} color={colors.textSecondary} />
                     </Pressable>
+                    </FadeInView>
                 ))}
             </ScrollView>
         </SafeAreaView>
@@ -87,7 +90,7 @@ export default function AdminHomeScreen({ navigation }) {
 const styles = StyleSheet.create({
     safe: {
         flex: 1,
-        backgroundColor: colors.backgroundSecondary,
+        backgroundColor: colors.background,
     },
     topBar: {
         flexDirection: 'row',

@@ -6,21 +6,19 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import LoadingOverlay from '../../components/LoadingOverlay';
 import { showToast } from '../../components/Toast';
 import { assignMachineToWorker } from '../../services/workerService';
-import useAuthStore from '../../store/authStore';
 import { colors, radius, typography } from '../../theme';
 
 export default function MachineScanScreen({ navigation }) {
     const [permission, requestPermission] = useCameraPermissions();
     const [loading, setLoading] = useState(false);
     const processingRef = useRef(false);
-    const user = useAuthStore((s) => s.user);
 
     const handleBarCodeScanned = async ({ data }) => {
         if (processingRef.current) return;
         processingRef.current = true;
 
         setLoading(true);
-        const { data: result, error } = await assignMachineToWorker(user.id, data);
+        const { data: result, error } = await assignMachineToWorker(data);
         setLoading(false);
 
         if (error) {
@@ -31,7 +29,7 @@ export default function MachineScanScreen({ navigation }) {
             return;
         }
 
-        showToast(`"${result.machines.name}" makinası eklendi.`, 'success');
+        showToast(`"${result.name}" makinası eklendi.`, 'success');
         navigation.goBack();
     };
 
@@ -92,7 +90,7 @@ export default function MachineScanScreen({ navigation }) {
 const styles = StyleSheet.create({
     safe: {
         flex: 1,
-        backgroundColor: colors.backgroundSecondary,
+        backgroundColor: colors.background,
     },
     center: {
         flex: 1,

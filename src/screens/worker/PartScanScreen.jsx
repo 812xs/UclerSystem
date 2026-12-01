@@ -5,55 +5,40 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import LoadingOverlay from '../../components/LoadingOverlay';
 import { showToast } from '../../components/Toast';
-import { getPartByQrToken, getActiveOperation, getWorkerMachines } from '../../services/workerService';
-import useAuthStore from '../../store/authStore';
+import { scanPart } from '../../services/workerService';
 import { colors, radius, typography } from '../../theme';
 
 export default function PartScanScreen({ navigation }) {
     const [permission, requestPermission] = useCameraPermissions();
     const [loading, setLoading] = useState(false);
     const processingRef = useRef(false);
-    const user = useAuthStore((s) => s.user);
 
     const handleBarCodeScanned = async ({ data }) => {
         if (processingRef.current) return;
         processingRef.current = true;
 
         setLoading(true);
-
-        const { data: part, error: partError } = await getPartByQrToken(data);
-
-        if (partError) {
-            setLoading(false);
-            showToast(partError, 'error');
-            setTimeout(() => { processingRef.current = false; }, 2000);
-            return;
-        }
-
-        const { data: activeOp } = await getActiveOperation(part.id);
-        const { data: workerMachines, error: machinesError } = await getWorkerMachines(user.id);
-
+        const { data: result, error } = await scanPart(data);
         setLoading(false);
 
-        if (machinesError) {
-            showToast(machinesError, 'error');
+        if (error) {
+            showToast(error, 'error');
             setTimeout(() => { processingRef.current = false; }, 2000);
             return;
         }
 
-        if (!workerMachines || workerMachines.length === 0) {
+        if (!result.machines || result.machines.length === 0) {
             showToast('Önce hesabınıza bir makina eklemelisiniz.', 'warning');
             setTimeout(() => { processingRef.current = false; }, 2000);
             return;
         }
 
         navigation.navigate('PartOperation', {
-            part,
-            activeOperation: activeOp,
-            workerMachines,
+            part: result.part,
+            activeOperation: result.active_operation,
+            machines: result.machines,
         });
-
-        setTimeout(() => { processingRef.current = false; }, 1000);
+        setTimeout(() => { processingRef.current = false; }, 1500);
     };
 
     if (!permission) {
@@ -113,7 +98,7 @@ export default function PartScanScreen({ navigation }) {
 const styles = StyleSheet.create({
     safe: {
         flex: 1,
-        backgroundColor: colors.backgroundSecondary,
+        backgroundColor: colors.background,
     },
     center: {
         flex: 1,

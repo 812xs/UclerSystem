@@ -47,7 +47,7 @@ export default function CreatePartScreen({ navigation }) {
         showToast(`"${data.name}" parçası oluşturuldu.`, 'success');
 
         navigation.navigate('QrDetail', {
-            value: data.qr_token,
+            value: data.qr_value,
             label: data.name,
             sublabel: `Resim No: ${data.drawing_number}`,
         });
@@ -127,7 +127,7 @@ export default function CreatePartScreen({ navigation }) {
 const styles = StyleSheet.create({
     safe: {
         flex: 1,
-        backgroundColor: colors.backgroundSecondary,
+        backgroundColor: colors.background,
     },
     flex: {
         flex: 1,

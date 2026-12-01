@@ -1,6 +1,7 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import EmptyIcon from '../assets/icons/EmptyIcon';
 import { colors, typography } from '../theme';
 
 /**
@@ -10,7 +11,7 @@ export default function EmptyState({ title, description }) {
     return (
         <View style={styles.container}>
             <View style={styles.iconWrap}>
-                <Text style={styles.iconText}>—</Text>
+                <EmptyIcon size={30} color={colors.textSecondary} />
             </View>
             <Text style={styles.title}>{title}</Text>
             {description ? <Text style={styles.description}>{description}</Text> : null}

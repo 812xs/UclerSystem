@@ -46,7 +46,7 @@ export default function CreateWorkerScreen({ navigation }) {
         showToast(`"${data.full_name}" oluşturuldu.`, 'success');
 
         navigation.navigate('QrDetail', {
-            value: data.qr_token,
+            value: data.qr_value,
             label: data.full_name,
             sublabel: 'İşçi QR Kodu',
         });
@@ -125,7 +125,7 @@ export default function CreateWorkerScreen({ navigation }) {
 const styles = StyleSheet.create({
     safe: {
         flex: 1,
-        backgroundColor: colors.backgroundSecondary,
+        backgroundColor: colors.background,
     },
     flex: {
         flex: 1,

@@ -5,7 +5,7 @@ import WorkerHomeScreen from '../screens/worker/WorkerHomeScreen';
 import MachineScanScreen from '../screens/worker/MachineScanScreen';
 import PartScanScreen from '../screens/worker/PartScanScreen';
 import PartOperationScreen from '../screens/worker/PartOperationScreen';
-import { colors } from '../theme';
+import { colors, motion } from '../theme';
 
 const Stack = createNativeStackNavigator();
 
@@ -17,6 +17,9 @@ export default function WorkerNavigator() {
                 headerTintColor: colors.text,
                 headerTitleStyle: { fontWeight: '700', fontSize: 18 },
                 headerShadowVisible: false,
+                contentStyle: { backgroundColor: colors.background },
+                animation: 'fade_from_bottom',
+                animationDuration: motion.screen,
             }}
         >
             <Stack.Screen

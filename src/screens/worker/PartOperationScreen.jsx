@@ -8,15 +8,15 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import PrimaryButton from '../../components/PrimaryButton';
+import FadeInView from '../../components/FadeInView';
 import LoadingOverlay from '../../components/LoadingOverlay';
 import { showToast } from '../../components/Toast';
 import { startOrContinueOperation } from '../../services/workerService';
-import useAuthStore from '../../store/authStore';
 import { colors, radius, shadow, typography } from '../../theme';
 
 export default function PartOperationScreen({ route, navigation }) {
-    const { part, activeOperation, workerMachines } = route.params;
-    const user = useAuthStore((s) => s.user);
+    const { part, activeOperation, machines } = route.params;
     const [selectedMachineId, setSelectedMachineId] = useState(null);
     const [loading, setLoading] = useState(false);
 
@@ -30,7 +30,7 @@ export default function PartOperationScreen({ route, navigation }) {
         }
 
         setLoading(true);
-        const { data, error } = await startOrContinueOperation(part.id, user.id, selectedMachineId);
+        const { data, error } = await startOrContinueOperation(part.id, selectedMachineId);
         setLoading(false);
 
         if (error) {
@@ -38,7 +38,7 @@ export default function PartOperationScreen({ route, navigation }) {
             return;
         }
 
-        const message = data.isNew
+        const message = data.action === 'start'
             ? `"${part.name}" işleme alındı.`
             : `"${part.name}" işleme devam ediliyor.`;
 
@@ -47,11 +47,11 @@ export default function PartOperationScreen({ route, navigation }) {
     };
 
     const renderMachine = ({ item }) => {
-        const isSelected = selectedMachineId === item.machines.id;
+        const isSelected = selectedMachineId === item.id;
         return (
             <Pressable
                 style={[styles.machineItem, isSelected && styles.machineItemSelected]}
-                onPress={() => setSelectedMachineId(item.machines.id)}
+                onPress={() => setSelectedMachineId(item.id)}
                 accessibilityRole="radio"
                 accessibilityState={{ selected: isSelected }}
             >
@@ -59,7 +59,7 @@ export default function PartOperationScreen({ route, navigation }) {
                     {isSelected && <View style={styles.radioInner} />}
                 </View>
                 <Text style={[styles.machineName, isSelected && styles.machineNameSelected]}>
-                    {item.machines.name}
+                    {item.name}
                 </Text>
             </Pressable>
         );
@@ -76,8 +76,8 @@ export default function PartOperationScreen({ route, navigation }) {
                     {isAlreadyInProgress && (
                         <View style={styles.statusBadge}>
                             <Text style={styles.statusText}>
-                                Şu an {activeOperation.users?.full_name} tarafından{' '}
-                                {activeOperation.machines?.name} makinasında işleniyor
+                                Şu an {activeOperation.worker_name} tarafından{' '}
+                                {activeOperation.machine_name} makinasında işleniyor
                             </Text>
                         </View>
                     )}
@@ -89,25 +89,21 @@ export default function PartOperationScreen({ route, navigation }) {
                 </Text>
 
                 <FlatList
-                    data={workerMachines}
+                    data={machines}
                     keyExtractor={(item) => item.id}
-                    renderItem={renderMachine}
+                    renderItem={(info) => (
+                    <FadeInView delay={Math.min(info.index, 8) * 110}>{renderMachine(info)}</FadeInView>
+                )}
                     style={styles.machineList}
                     showsVerticalScrollIndicator={false}
                 />
 
-                <Pressable
-                    style={[
-                        styles.confirmButton,
-                        !selectedMachineId && styles.confirmButtonDisabled,
-                    ]}
+                <PrimaryButton
+                    title={buttonLabel}
                     onPress={handleConfirm}
                     disabled={!selectedMachineId}
-                    accessibilityRole="button"
-                    accessibilityLabel={buttonLabel}
-                >
-                    <Text style={styles.confirmButtonText}>{buttonLabel}</Text>
-                </Pressable>
+                    style={styles.confirmButton}
+                />
             </View>
             <LoadingOverlay visible={loading} />
         </SafeAreaView>
@@ -117,7 +113,7 @@ export default function PartOperationScreen({ route, navigation }) {
 const styles = StyleSheet.create({
     safe: {
         flex: 1,
-        backgroundColor: colors.backgroundSecondary,
+        backgroundColor: colors.background,
     },
     container: {
         flex: 1,

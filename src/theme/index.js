@@ -14,3 +14,12 @@ export const shadow = {
 };
 
 export { colors, typography };
+
+// Yavaş ve yumuşak animasyon süreleri (ms)
+export const motion = {
+    enter: 750,
+    stagger: 120,
+    screen: 600,
+    toast: 500,
+    press: 220,
+};

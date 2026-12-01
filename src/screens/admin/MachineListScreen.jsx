@@ -10,6 +10,8 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 
+import FadeInView from '../../components/FadeInView';
+import PlusIcon from '../../assets/icons/PlusIcon';
 import EmptyState from '../../components/EmptyState';
 import LoadingOverlay from '../../components/LoadingOverlay';
 import { showToast } from '../../components/Toast';
@@ -48,7 +50,7 @@ export default function MachineListScreen({ navigation }) {
             style={[styles.card, shadow.soft]}
             onPress={() =>
                 navigation.navigate('QrDetail', {
-                    value: item.qr_token,
+                    value: item.qr_value,
                     label: item.name,
                     sublabel: 'Makina QR Kodu',
                 })
@@ -79,13 +81,18 @@ export default function MachineListScreen({ navigation }) {
                 onPress={() => navigation.navigate('CreateMachine')}
                 accessibilityRole="button"
             >
-                <Text style={styles.addButtonText}>+ Yeni Makina Ekle</Text>
+                <View style={styles.addButtonRow}>
+                    <PlusIcon size={20} color={colors.white} />
+                    <Text style={[styles.addButtonText, { marginLeft: 8 }]}>Yeni Makina Ekle</Text>
+                </View>
             </Pressable>
 
             <FlatList
                 data={machines}
                 keyExtractor={(item) => item.id}
-                renderItem={renderMachine}
+                renderItem={(info) => (
+                    <FadeInView delay={Math.min(info.index, 8) * 110}>{renderMachine(info)}</FadeInView>
+                )}
                 contentContainerStyle={styles.list}
                 showsVerticalScrollIndicator={false}
                 refreshControl={
@@ -110,9 +117,14 @@ export default function MachineListScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
+    addButtonRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
     safe: {
         flex: 1,
-        backgroundColor: colors.backgroundSecondary,
+        backgroundColor: colors.background,
     },
     addButton: {
         margin: 20,

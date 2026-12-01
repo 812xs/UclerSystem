@@ -1,28 +1,33 @@
 import { create } from 'zustand';
 
+import { supabase } from '../lib/supabase';
+
 /**
  * @typedef {Object} AuthUser
  * @property {string} id
  * @property {string} full_name
  * @property {'admin'|'worker'} role
- * @property {string} qr_token
  */
 
-/**
- * @typedef {Object} AuthState
- * @property {AuthUser|null} user
- * @property {boolean} isAuthenticated
- * @property {(user: AuthUser) => void} setUser
- * @property {() => void} clearUser
- */
-
-const useAuthStore = create((set) => ({
+const useAuthStore = create((set, get) => ({
+    /** @type {AuthUser|null} */
     user: null,
+    /** Sunucu tarafında doğrulanan oturum anahtarı (yalnızca bellekte tutulur). */
+    token: null,
     isAuthenticated: false,
 
-    setUser: (user) => set({ user, isAuthenticated: true }),
+    setSession: ({ token, user }) => set({ token, user, isAuthenticated: true }),
 
-    clearUser: () => set({ user: null, isAuthenticated: false }),
+    signOut: () => {
+        const { token } = get();
+        set({ user: null, token: null, isAuthenticated: false });
+        if (token) {
+            supabase.rpc('app_logout', { p_token: token }).then(
+                () => {},
+                () => {}
+            );
+        }
+    },
 }));
 
 export default useAuthStore;

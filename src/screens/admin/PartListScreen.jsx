@@ -10,6 +10,8 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 
+import FadeInView from '../../components/FadeInView';
+import PlusIcon from '../../assets/icons/PlusIcon';
 import EmptyState from '../../components/EmptyState';
 import LoadingOverlay from '../../components/LoadingOverlay';
 import { showToast } from '../../components/Toast';
@@ -48,7 +50,7 @@ export default function PartListScreen({ navigation }) {
             style={[styles.card, shadow.soft]}
             onPress={() =>
                 navigation.navigate('QrDetail', {
-                    value: item.qr_token,
+                    value: item.qr_value,
                     label: item.name,
                     sublabel: `Resim No: ${item.drawing_number}`,
                 })
@@ -73,13 +75,18 @@ export default function PartListScreen({ navigation }) {
                 onPress={() => navigation.navigate('CreatePart')}
                 accessibilityRole="button"
             >
-                <Text style={styles.addButtonText}>+ Yeni Parça Ekle</Text>
+                <View style={styles.addButtonRow}>
+                    <PlusIcon size={20} color={colors.white} />
+                    <Text style={[styles.addButtonText, { marginLeft: 8 }]}>Yeni Parça Ekle</Text>
+                </View>
             </Pressable>
 
             <FlatList
                 data={parts}
                 keyExtractor={(item) => item.id}
-                renderItem={renderPart}
+                renderItem={(info) => (
+                    <FadeInView delay={Math.min(info.index, 8) * 110}>{renderPart(info)}</FadeInView>
+                )}
                 contentContainerStyle={styles.list}
                 showsVerticalScrollIndicator={false}
                 refreshControl={
@@ -104,9 +111,14 @@ export default function PartListScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
+    addButtonRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
     safe: {
         flex: 1,
-        backgroundColor: colors.backgroundSecondary,
+        backgroundColor: colors.background,
     },
     addButton: {
         margin: 20,

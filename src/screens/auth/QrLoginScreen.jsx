@@ -10,7 +10,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import LoadingOverlay from '../../components/LoadingOverlay';
 import { showToast } from '../../components/Toast';
-import { loginWithQrToken } from '../../services/authService';
+import { loginWithQr } from '../../services/authService';
 import useAuthStore from '../../store/authStore';
 import { colors, radius, typography } from '../../theme';
 
@@ -18,14 +18,14 @@ export default function QrLoginScreen({ navigation }) {
     const [permission, requestPermission] = useCameraPermissions();
     const [loading, setLoading] = useState(false);
     const processingRef = useRef(false);
-    const setUser = useAuthStore((s) => s.setUser);
+    const setSession = useAuthStore((s) => s.setSession);
 
     const handleBarCodeScanned = async ({ data }) => {
         if (processingRef.current) return;
         processingRef.current = true;
 
         setLoading(true);
-        const { data: user, error } = await loginWithQrToken(data);
+        const { data: user, error } = await loginWithQr(data);
         setLoading(false);
 
         if (error) {
@@ -36,7 +36,7 @@ export default function QrLoginScreen({ navigation }) {
             return;
         }
 
-        setUser(user);
+        setSession(user);
     };
 
     if (!permission) {
@@ -111,7 +111,7 @@ export default function QrLoginScreen({ navigation }) {
 const styles = StyleSheet.create({
     safe: {
         flex: 1,
-        backgroundColor: colors.backgroundSecondary,
+        backgroundColor: colors.background,
     },
     center: {
         flex: 1,

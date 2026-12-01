@@ -1,28 +1,20 @@
 import { createClient } from '@supabase/supabase-js';
-import * as SecureStore from 'expo-secure-store';
 
 const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const supabaseAnonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
 
-if (!supabaseUrl) {
-    throw new Error('EXPO_PUBLIC_SUPABASE_URL ortam değişkeni tanımlanmamış.');
+if (!supabaseUrl || !supabaseAnonKey) {
+    throw new Error(
+        'EXPO_PUBLIC_SUPABASE_URL ve EXPO_PUBLIC_SUPABASE_ANON_KEY tanımlı değil (.env veya GitHub Secrets).'
+    );
 }
 
-if (!supabaseAnonKey) {
-    throw new Error('EXPO_PUBLIC_SUPABASE_ANON_KEY ortam değişkeni tanımlanmamış.');
-}
-
-const ExpoSecureStoreAdapter = {
-    getItem: (key) => SecureStore.getItemAsync(key),
-    setItem: (key, value) => SecureStore.setItemAsync(key, value),
-    removeItem: (key) => SecureStore.deleteItemAsync(key),
-};
-
+// Supabase Auth kullanılmaz: tablolara doğrudan erişim kapalıdır, yalnızca RPC çağrılır.
+// Oturum anahtarı sunucudaki app_sessions tablosunda tutulur (bkz. supabase/migrations).
 export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
     auth: {
-        storage: ExpoSecureStoreAdapter,
-        autoRefreshToken: true,
-        persistSession: true,
+        persistSession: false,
+        autoRefreshToken: false,
         detectSessionInUrl: false,
     },
 });

@@ -1,55 +1,50 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import {
-    FlatList,
-    RefreshControl,
-    StyleSheet,
-    Text,
-    View,
-} from 'react-native';
+import React, { useCallback, useEffect, useState } from 'react';
+import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import EmptyState from '../../components/EmptyState';
+import FadeInView from '../../components/FadeInView';
 import LoadingOverlay from '../../components/LoadingOverlay';
 import { showToast } from '../../components/Toast';
-import { supabase } from '../../lib/supabase';
 import { getActiveOperations } from '../../services/adminService';
 import { colors, radius, shadow } from '../../theme';
+
+const POLL_INTERVAL = 5000;
+
+function formatDate(dateString) {
+    const date = new Date(dateString);
+    return (
+        date.toLocaleDateString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric' }) +
+        ' ' +
+        date.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })
+    );
+}
+
+// "A Parçası X Tarafından B Makinasında İşleme Alındı." / "... İşleme Devam Ediyor."
+function buildSentence(item) {
+    const status = item.last_action === 'continue' ? 'İşleme Devam Ediyor' : 'İşleme Alındı';
+    return `${item.part_name} Parçası ${item.worker_name} Tarafından ${item.machine_name} Makinasında ${status}.`;
+}
 
 export default function ActiveOperationsScreen() {
     const [operations, setOperations] = useState([]);
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
-    const channelRef = useRef(null);
 
-    const loadOperations = useCallback(async () => {
+    const loadOperations = useCallback(async (silent = false) => {
         const { data, error } = await getActiveOperations();
         if (error) {
-            showToast(error, 'error');
+            if (!silent) showToast(error, 'error');
         } else {
             setOperations(data);
         }
     }, []);
 
+    // Anlık takip: veritabanına doğrudan abonelik yerine güvenli RPC ile düzenli yenileme.
     useEffect(() => {
-        setLoading(true);
         loadOperations().finally(() => setLoading(false));
-
-        channelRef.current = supabase
-            .channel('part_operations_realtime')
-            .on(
-                'postgres_changes',
-                { event: '*', schema: 'public', table: 'part_operations' },
-                () => {
-                    loadOperations();
-                }
-            )
-            .subscribe();
-
-        return () => {
-            if (channelRef.current) {
-                supabase.removeChannel(channelRef.current);
-            }
-        };
+        const timer = setInterval(() => loadOperations(true), POLL_INTERVAL);
+        return () => clearInterval(timer);
     }, [loadOperations]);
 
     const handleRefresh = async () => {
@@ -58,52 +53,30 @@ export default function ActiveOperationsScreen() {
         setRefreshing(false);
     };
 
-    const formatDate = (dateString) => {
-        const date = new Date(dateString);
-        return date.toLocaleDateString('tr-TR', {
-            day: '2-digit',
-            month: '2-digit',
-            year: 'numeric',
-        }) + ' ' + date.toLocaleTimeString('tr-TR', {
-            hour: '2-digit',
-            minute: '2-digit',
-        });
+    const renderOperation = ({ item, index }) => {
+        const continuing = item.last_action === 'continue';
+        const accent = continuing ? '#d97706' : '#1a7f4b';
+
+        return (
+            <FadeInView delay={Math.min(index, 8) * 110}>
+                <View style={[styles.card, shadow.soft]}>
+                    <View style={styles.cardHeader}>
+                        <View style={[styles.statusDot, { backgroundColor: accent }]} />
+                        <Text style={[styles.statusLabel, { color: accent }]}>
+                            {continuing ? 'Devam Ediyor' : 'İşleme Alındı'}
+                        </Text>
+                        <Text style={styles.updatedAt}>{formatDate(item.updated_at)}</Text>
+                    </View>
+
+                    <Text style={styles.sentence}>{buildSentence(item)}</Text>
+                    <Text style={styles.drawingNumber}>Resim No: {item.drawing_number}</Text>
+                </View>
+            </FadeInView>
+        );
     };
-
-    const renderOperation = ({ item }) => (
-        <View style={[styles.card, shadow.soft]}>
-            <View style={styles.cardHeader}>
-                <View style={styles.statusDot} />
-                <Text style={styles.statusLabel}>İşlemde</Text>
-                <Text style={styles.updatedAt}>{formatDate(item.updated_at)}</Text>
-            </View>
-
-            <Text style={styles.partName}>{item.parts?.name}</Text>
-            <Text style={styles.drawingNumber}>Resim No: {item.parts?.drawing_number}</Text>
-
-            <View style={styles.divider} />
-
-            <View style={styles.infoRow}>
-                <View style={styles.infoItem}>
-                    <Text style={styles.infoLabel}>İşçi</Text>
-                    <Text style={styles.infoValue}>{item.users?.full_name}</Text>
-                </View>
-                <View style={styles.infoSeparator} />
-                <View style={styles.infoItem}>
-                    <Text style={styles.infoLabel}>Makina</Text>
-                    <Text style={styles.infoValue}>{item.machines?.name}</Text>
-                </View>
-            </View>
-        </View>
-    );
 
     return (
         <SafeAreaView style={styles.safe} edges={['bottom']}>
-            <View style={styles.realtimeBadge}>
-                <View style={styles.realtimeDot} />
-                <Text style={styles.realtimeText}>Canlı takip aktif</Text>
-            </View>
-
             <FlatList
                 data={operations}
                 keyExtractor={(item) => item.id}
@@ -111,17 +84,13 @@ export default function ActiveOperationsScreen() {
                 contentContainerStyle={styles.list}
                 showsVerticalScrollIndicator={false}
                 refreshControl={
-                    <RefreshControl
-                        refreshing={refreshing}
-                        onRefresh={handleRefresh}
-                        tintColor={colors.primary}
-                    />
+                    <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor={colors.primary} />
                 }
                 ListEmptyComponent={
                     !loading ? (
                         <EmptyState
                             title="Aktif işlem yok"
-                            description="Şu anda işleme alınmış herhangi bir parça bulunmuyor."
+                            description="İşçiler parça QR kodunu okutup işleme aldığında burada görünecek."
                         />
                     ) : null
                 }
@@ -134,28 +103,7 @@ export default function ActiveOperationsScreen() {
 const styles = StyleSheet.create({
     safe: {
         flex: 1,
-        backgroundColor: colors.backgroundSecondary,
-    },
-    realtimeBadge: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        paddingHorizontal: 20,
-        paddingVertical: 10,
         backgroundColor: colors.background,
-        borderBottomWidth: 1,
-        borderBottomColor: colors.border,
-    },
-    realtimeDot: {
-        width: 8,
-        height: 8,
-        borderRadius: 4,
-        backgroundColor: '#1a7f4b',
-        marginRight: 8,
-    },
-    realtimeText: {
-        fontSize: 13,
-        color: '#1a7f4b',
-        fontWeight: '600',
     },
     list: {
         padding: 20,
@@ -175,61 +123,29 @@ const styles = StyleSheet.create({
         marginBottom: 12,
     },
     statusDot: {
-        width: 8,
-        height: 8,
-        borderRadius: 4,
-        backgroundColor: '#1a7f4b',
-        marginRight: 6,
+        width: 10,
+        height: 10,
+        borderRadius: 5,
+        marginRight: 8,
     },
     statusLabel: {
-        fontSize: 12,
-        fontWeight: '600',
-        color: '#1a7f4b',
+        fontSize: 13,
+        fontWeight: '700',
         flex: 1,
     },
     updatedAt: {
-        fontSize: 11,
+        fontSize: 12,
         color: colors.textSecondary,
     },
-    partName: {
-        fontSize: 17,
-        fontWeight: '700',
+    sentence: {
+        fontSize: 16,
+        lineHeight: 24,
+        fontWeight: '600',
         color: colors.text,
-        marginBottom: 3,
     },
     drawingNumber: {
         fontSize: 13,
         color: colors.textSecondary,
-    },
-    divider: {
-        height: 1,
-        backgroundColor: colors.border,
-        marginVertical: 14,
-    },
-    infoRow: {
-        flexDirection: 'row',
-        alignItems: 'center',
-    },
-    infoItem: {
-        flex: 1,
-    },
-    infoSeparator: {
-        width: 1,
-        height: 32,
-        backgroundColor: colors.border,
-        marginHorizontal: 16,
-    },
-    infoLabel: {
-        fontSize: 11,
-        fontWeight: '600',
-        color: colors.textSecondary,
-        textTransform: 'uppercase',
-        letterSpacing: 0.6,
-        marginBottom: 3,
-    },
-    infoValue: {
-        fontSize: 14,
-        fontWeight: '600',
-        color: colors.text,
+        marginTop: 8,
     },
 });

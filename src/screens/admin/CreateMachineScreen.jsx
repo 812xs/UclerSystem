@@ -40,7 +40,7 @@ export default function CreateMachineScreen({ navigation }) {
         showToast(`"${data.name}" makinası oluşturuldu.`, 'success');
 
         navigation.navigate('QrDetail', {
-            value: data.qr_token,
+            value: data.qr_value,
             label: data.name,
             sublabel: 'Makina QR Kodu',
         });
@@ -103,7 +103,7 @@ export default function CreateMachineScreen({ navigation }) {
 const styles = StyleSheet.create({
     safe: {
         flex: 1,
-        backgroundColor: colors.backgroundSecondary,
+        backgroundColor: colors.background,
     },
     flex: {
         flex: 1,

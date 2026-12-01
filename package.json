@@ -17,8 +17,6 @@
     "@supabase/supabase-js": "^2.49.4",
     "expo": "~54.0.0",
     "expo-camera": "^16.1.6",
-    "expo-crypto": "^14.1.4",
-    "expo-secure-store": "^14.2.3",
     "expo-status-bar": "~3.0.8",
     "react": "19.1.0",
     "react-dom": "19.1.0",
