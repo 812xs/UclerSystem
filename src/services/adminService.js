@@ -1,5 +1,10 @@
 import { rpcAuth } from '../lib/api';
 
+export const createAdmin = (fullName, password) =>
+    rpcAuth('admin_create_admin', { p_name: fullName, p_password: password });
+
+export const getAdmins = () => rpcAuth('admin_list_admins');
+
 export const createWorker = (fullName, password) =>
     rpcAuth('admin_create_worker', { p_name: fullName, p_password: password });
 

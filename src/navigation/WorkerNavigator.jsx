@@ -9,7 +9,16 @@ import WorkerJobsScreen from '../screens/worker/WorkerJobsScreen';
 import MachineScanScreen from '../screens/worker/MachineScanScreen';
 import PartScanScreen from '../screens/worker/PartScanScreen';
 import PartOperationScreen from '../screens/worker/PartOperationScreen';
-import { colors, motion, radius } from '../theme';
+import AdminPanelScreen from '../screens/admin/AdminPanelScreen';
+import WorkerListScreen from '../screens/admin/WorkerListScreen';
+import MachineListScreen from '../screens/admin/MachineListScreen';
+import PartListScreen from '../screens/admin/PartListScreen';
+import ActiveOperationsScreen from '../screens/admin/ActiveOperationsScreen';
+import QrDetailScreen from '../screens/admin/QrDetailScreen';
+import CreateWorkerScreen from '../screens/admin/CreateWorkerScreen';
+import CreateMachineScreen from '../screens/admin/CreateMachineScreen';
+import CreatePartScreen from '../screens/admin/CreatePartScreen';
+import { colors, motion } from '../theme';
 
 const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();
@@ -51,21 +60,80 @@ function HomeStack() {
     );
 }
 
+function AdminStack() {
+    return (
+        <Stack.Navigator screenOptions={stackScreenOptions}>
+            <Stack.Screen
+                name="AdminPanel"
+                component={AdminPanelScreen}
+                options={{ headerShown: false }}
+            />
+            <Stack.Screen
+                name="WorkerList"
+                component={WorkerListScreen}
+                options={{ title: 'İşçiler' }}
+            />
+            <Stack.Screen
+                name="MachineList"
+                component={MachineListScreen}
+                options={{ title: 'Makinalar' }}
+            />
+            <Stack.Screen
+                name="PartList"
+                component={PartListScreen}
+                options={{ title: 'Parçalar' }}
+            />
+            <Stack.Screen
+                name="ActiveOperations"
+                component={ActiveOperationsScreen}
+                options={{ title: 'Aktif Üretimler' }}
+            />
+            <Stack.Screen
+                name="QrDetail"
+                component={QrDetailScreen}
+                options={{ title: 'QR Kod' }}
+            />
+            <Stack.Screen
+                name="CreateWorker"
+                component={CreateWorkerScreen}
+                options={{ title: 'İşçi Ekle' }}
+            />
+            <Stack.Screen
+                name="CreateMachine"
+                component={CreateMachineScreen}
+                options={{ title: 'Makina Ekle' }}
+            />
+            <Stack.Screen
+                name="CreatePart"
+                component={CreatePartScreen}
+                options={{ title: 'Parça Ekle' }}
+            />
+        </Stack.Navigator>
+    );
+}
+
+const TAB_ICONS = {
+    'Ana Sayfa': '⌂',
+    'Makinalarım': '⚙',
+    'İşlerim': '◉',
+    'Hesabım': '○',
+    'Yönetim Paneli': '◈',
+};
+
 function TabIcon({ label, focused }) {
-    const icons = {
-        'Ana Sayfa': focused ? '⌂' : '⌂',
-        'Makinalarım': focused ? '⚙' : '⚙',
-        'İşlerim': focused ? '◉' : '◎',
-        'Hesabım': focused ? '●' : '○',
-    };
     return (
         <Text style={{ fontSize: 20, color: focused ? colors.primary : colors.textSecondary }}>
-            {icons[label] ?? '●'}
+            {TAB_ICONS[label] ?? '●'}
         </Text>
     );
 }
 
-export default function WorkerNavigator() {
+/**
+ * @param {{ role: 'admin' | 'worker' }} props
+ */
+export default function WorkerNavigator({ role }) {
+    const isAdmin = role === 'admin';
+
     return (
         <Tab.Navigator
             screenOptions={({ route }) => ({
@@ -92,6 +160,9 @@ export default function WorkerNavigator() {
             <Tab.Screen name="Ana Sayfa" component={HomeStack} />
             <Tab.Screen name="Makinalarım" component={WorkerMachinesScreen} />
             <Tab.Screen name="İşlerim" component={WorkerJobsScreen} />
+            {isAdmin && (
+                <Tab.Screen name="Yönetim Paneli" component={AdminStack} />
+            )}
             <Tab.Screen
                 name="Hesabım"
                 component={WorkerHomeScreen}

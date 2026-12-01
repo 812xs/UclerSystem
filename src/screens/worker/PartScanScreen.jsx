@@ -33,6 +33,7 @@ export default function PartScanScreen({ navigation }) {
             return;
         }
 
+        showToast(`"${result.part.name}" parçası okundu.`, 'info');
         navigation.navigate('PartOperation', {
             part: result.part,
             activeOperation: result.active_operation,
