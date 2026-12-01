@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import EmptyState from '../../components/EmptyState';
 import FadeInView from '../../components/FadeInView';
 import LoadingOverlay from '../../components/LoadingOverlay';
+import PartRouteModal from '../../components/PartRouteModal';
 import { showToast } from '../../components/Toast';
 import { getActiveOperations } from '../../services/adminService';
 import { colors, radius, shadow } from '../../theme';
@@ -20,7 +21,6 @@ function formatDate(dateString) {
     );
 }
 
-// "A Parçası X Tarafından B Makinasında İşleme Alındı." / "... İşleme Devam Ediyor."
 function buildSentence(item) {
     const status = item.last_action === 'continue' ? 'İşleme Devam Ediyor' : 'İşleme Alındı';
     return `${item.part_name} Parçası ${item.worker_name} Tarafından ${item.machine_name} Makinasında ${status}.`;
@@ -30,6 +30,7 @@ export default function ActiveOperationsScreen() {
     const [operations, setOperations] = useState([]);
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
+    const [selectedOp, setSelectedOp] = useState(null);
 
     const loadOperations = useCallback(async (silent = false) => {
         const { data, error } = await getActiveOperations();
@@ -40,7 +41,6 @@ export default function ActiveOperationsScreen() {
         }
     }, []);
 
-    // Anlık takip: veritabanına doğrudan abonelik yerine güvenli RPC ile düzenli yenileme.
     useEffect(() => {
         loadOperations().finally(() => setLoading(false));
         const timer = setInterval(() => loadOperations(true), POLL_INTERVAL);
@@ -59,7 +59,12 @@ export default function ActiveOperationsScreen() {
 
         return (
             <FadeInView delay={Math.min(index, 8) * 110}>
-                <View style={[styles.card, shadow.soft]}>
+                <Pressable
+                    style={[styles.card, shadow.soft]}
+                    onPress={() => setSelectedOp(item)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${item.part_name} rotasını görüntüle`}
+                >
                     <View style={styles.cardHeader}>
                         <View style={[styles.statusDot, { backgroundColor: accent }]} />
                         <Text style={[styles.statusLabel, { color: accent }]}>
@@ -70,7 +75,9 @@ export default function ActiveOperationsScreen() {
 
                     <Text style={styles.sentence}>{buildSentence(item)}</Text>
                     <Text style={styles.drawingNumber}>Resim No: {item.drawing_number}</Text>
-                </View>
+
+                    <Text style={styles.routeHint}>Rotayı görüntülemek için dokunun</Text>
+                </Pressable>
             </FadeInView>
         );
     };
@@ -89,13 +96,20 @@ export default function ActiveOperationsScreen() {
                 ListEmptyComponent={
                     !loading ? (
                         <EmptyState
-                            title="Aktif işlem yok"
+                            title="Aktif üretim yok"
                             description="İşçiler parça QR kodunu okutup işleme aldığında burada görünecek."
                         />
                     ) : null
                 }
             />
             <LoadingOverlay visible={loading} />
+
+            <PartRouteModal
+                visible={!!selectedOp}
+                partId={selectedOp?.part_id ?? null}
+                partName={selectedOp?.part_name ?? null}
+                onClose={() => setSelectedOp(null)}
+            />
         </SafeAreaView>
     );
 }
@@ -147,5 +161,11 @@ const styles = StyleSheet.create({
         fontSize: 13,
         color: colors.textSecondary,
         marginTop: 8,
+    },
+    routeHint: {
+        fontSize: 11,
+        color: colors.primary,
+        marginTop: 10,
+        fontWeight: '500',
     },
 });

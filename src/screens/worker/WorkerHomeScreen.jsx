@@ -1,8 +1,9 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import {
-    FlatList,
+    Animated,
     Pressable,
     RefreshControl,
+    ScrollView,
     StyleSheet,
     Text,
     View,
@@ -10,108 +11,98 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 
-import MachineIcon from '../../assets/icons/MachineIcon';
-import FadeInView from '../../components/FadeInView';
 import EmptyState from '../../components/EmptyState';
 import LoadingOverlay from '../../components/LoadingOverlay';
 import { showToast } from '../../components/Toast';
-import { getWorkerMachines } from '../../services/workerService';
+import { getWorkerMachines, getWorkerActiveOperations } from '../../services/workerService';
 import useAuthStore from '../../store/authStore';
-import { colors, radius, shadow, typography } from '../../theme';
+import { colors, motion, radius, shadow, typography } from '../../theme';
+
+const PAGE_SIZE = 3;
+
+function formatDate(dateString) {
+    const d = new Date(dateString);
+    return (
+        d.toLocaleDateString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric' }) +
+        ' ' +
+        d.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })
+    );
+}
+
+function SectionHeader({ title }) {
+    return <Text style={styles.sectionTitle}>{title}</Text>;
+}
+
+function AnimatedCard({ children, delay = 0, style }) {
+    const opacity = useRef(new Animated.Value(0)).current;
+    const translateY = useRef(new Animated.Value(18)).current;
+
+    React.useEffect(() => {
+        Animated.parallel([
+            Animated.timing(opacity, {
+                toValue: 1,
+                duration: motion.enter,
+                delay,
+                useNativeDriver: true,
+            }),
+            Animated.timing(translateY, {
+                toValue: 0,
+                duration: motion.enter,
+                delay,
+                useNativeDriver: true,
+            }),
+        ]).start();
+    }, []);
+
+    return (
+        <Animated.View style={[{ opacity, transform: [{ translateY }] }, style]}>
+            {children}
+        </Animated.View>
+    );
+}
 
 export default function WorkerHomeScreen({ navigation }) {
     const user = useAuthStore((s) => s.user);
     const signOut = useAuthStore((s) => s.signOut);
     const [machines, setMachines] = useState([]);
+    const [activeOps, setActiveOps] = useState([]);
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
+    const [machinesExpanded, setMachinesExpanded] = useState(false);
 
-    const loadMachines = useCallback(async () => {
-        const { data, error } = await getWorkerMachines();
-        if (error) {
-            showToast(error, 'error');
-        } else {
-            setMachines(data);
-        }
-    }, [user.id]);
+    const loadData = useCallback(async () => {
+        const [machinesResult, opsResult] = await Promise.all([
+            getWorkerMachines(),
+            getWorkerActiveOperations(),
+        ]);
+        if (machinesResult.error) showToast(machinesResult.error, 'error');
+        else setMachines(machinesResult.data ?? []);
+
+        if (opsResult.error) showToast(opsResult.error, 'error');
+        else setActiveOps(opsResult.data ?? []);
+    }, []);
 
     useFocusEffect(
         useCallback(() => {
             setLoading(true);
-            loadMachines().finally(() => setLoading(false));
-        }, [loadMachines])
+            loadData().finally(() => setLoading(false));
+        }, [loadData])
     );
 
     const handleRefresh = async () => {
         setRefreshing(true);
-        await loadMachines();
+        await loadData();
         setRefreshing(false);
     };
 
-    const renderMachine = ({ item }) => (
-        <View style={[styles.machineCard, shadow.soft]}>
-            <View style={styles.machineIcon}>
-                <MachineIcon size={22} color={colors.primary} />
-            </View>
-            <View style={styles.machineInfo}>
-                <Text style={styles.machineName}>{item.name}</Text>
-                <Text style={styles.machineDate}>
-                    {new Date(item.assigned_at).toLocaleDateString('tr-TR', {
-                        day: '2-digit',
-                        month: '2-digit',
-                        year: 'numeric',
-                    })}
-                </Text>
-            </View>
-        </View>
-    );
+    const visibleMachines = machinesExpanded ? machines : machines.slice(0, PAGE_SIZE);
+    const hasMoreMachines = machines.length > PAGE_SIZE;
 
     return (
-        <SafeAreaView style={styles.safe} edges={['bottom']}>
-            <View style={styles.topBar}>
-                <View>
-                    <Text style={styles.greeting}>Hoş geldin,</Text>
-                    <Text style={styles.userName}>{user.full_name}</Text>
-                </View>
-                <Pressable
-                    style={styles.logoutButton}
-                    onPress={signOut}
-                    accessibilityRole="button"
-                    accessibilityLabel="Çıkış Yap"
-                >
-                    <Text style={styles.logoutText}>Çıkış</Text>
-                </Pressable>
-            </View>
-
-            <View style={styles.actionRow}>
-                <Pressable
-                    style={[styles.actionButton, styles.actionButtonPrimary]}
-                    onPress={() => navigation.navigate('MachineScan')}
-                    accessibilityRole="button"
-                >
-                    <Text style={styles.actionButtonTextPrimary}>Makina QR Okut</Text>
-                </Pressable>
-                <Pressable
-                    style={[styles.actionButton, styles.actionButtonSecondary]}
-                    onPress={() => navigation.navigate('PartScan')}
-                    accessibilityRole="button"
-                >
-                    <Text style={styles.actionButtonTextSecondary}>Parça QR Okut</Text>
-                </Pressable>
-            </View>
-
-            <View style={styles.sectionHeader}>
-                <Text style={styles.sectionTitle}>Tanımlı Makinalarım</Text>
-                <Text style={styles.sectionCount}>{machines.length} makina</Text>
-            </View>
-
-            <FlatList
-                data={machines}
-                keyExtractor={(item) => item.id}
-                renderItem={(info) => (
-                    <FadeInView delay={Math.min(info.index, 8) * 110}>{renderMachine(info)}</FadeInView>
-                )}
-                contentContainerStyle={styles.list}
+        <SafeAreaView style={styles.safe} edges={['top']}>
+            <ScrollView
+                style={styles.scroll}
+                contentContainerStyle={styles.content}
                 showsVerticalScrollIndicator={false}
                 refreshControl={
                     <RefreshControl
@@ -120,15 +111,138 @@ export default function WorkerHomeScreen({ navigation }) {
                         tintColor={colors.primary}
                     />
                 }
-                ListEmptyComponent={
-                    !loading ? (
-                        <EmptyState
-                            title="Henüz makina eklenmedi"
-                            description="Makina QR Okut butonuna basarak makinalarınızı ekleyebilirsiniz."
-                        />
-                    ) : null
-                }
-            />
+            >
+                {/* Hoşgeldin Kartı */}
+                <AnimatedCard delay={0}>
+                    <View style={[styles.greetingCard, shadow.soft]}>
+                        <View style={styles.greetingLeft}>
+                            <Text style={styles.greetingLabel}>Hoş geldin,</Text>
+                            <Text style={styles.greetingName}>{user.full_name}</Text>
+                        </View>
+                        <Pressable
+                            style={styles.logoutButton}
+                            onPress={signOut}
+                            accessibilityRole="button"
+                            accessibilityLabel="Çıkış Yap"
+                        >
+                            <Text style={styles.logoutText}>Çıkış</Text>
+                        </Pressable>
+                    </View>
+                </AnimatedCard>
+
+                {/* QR Butonları */}
+                <AnimatedCard delay={motion.stagger}>
+                    <View style={styles.actionRow}>
+                        <Pressable
+                            style={[styles.actionButton, styles.actionPrimary]}
+                            onPress={() => navigation.navigate('MachineScan')}
+                            accessibilityRole="button"
+                        >
+                            <Text style={[styles.actionText, { color: colors.white }]}>Makina QR Okut</Text>
+                        </Pressable>
+                        <Pressable
+                            style={[styles.actionButton, styles.actionSecondary]}
+                            onPress={() => navigation.navigate('PartScan')}
+                            accessibilityRole="button"
+                        >
+                            <Text style={[styles.actionText, { color: colors.primary }]}>Parça QR Okut</Text>
+                        </Pressable>
+                    </View>
+                </AnimatedCard>
+
+                {/* Diğer İşlemler */}
+                <AnimatedCard delay={motion.stagger * 2}>
+                    <SectionHeader title="Diğer İşlemler" />
+                    <View style={styles.otherRow}>
+                        <Pressable
+                            style={[styles.otherButton, shadow.soft]}
+                            onPress={() => showToast('Mesai formu yakında aktif olacak.', 'info')}
+                            accessibilityRole="button"
+                        >
+                            <Text style={styles.otherButtonText}>Mesai Formu</Text>
+                        </Pressable>
+                        <Pressable
+                            style={[styles.otherButton, shadow.soft]}
+                            onPress={() => showToast('İzin formu yakında aktif olacak.', 'info')}
+                            accessibilityRole="button"
+                        >
+                            <Text style={styles.otherButtonText}>İzin Formu</Text>
+                        </Pressable>
+                    </View>
+                </AnimatedCard>
+
+                {/* Aktif İşlerim */}
+                <AnimatedCard delay={motion.stagger * 3}>
+                    <SectionHeader title="Aktif İşlerim" />
+                    {activeOps.length === 0 ? (
+                        <View style={styles.emptySection}>
+                            <Text style={styles.emptyText}>Aktif işleminiz bulunmuyor.</Text>
+                        </View>
+                    ) : (
+                        activeOps.map((op, i) => (
+                            <View key={op.id} style={[styles.opCard, shadow.soft]}>
+                                <View style={styles.opCardHeader}>
+                                    <View style={[styles.statusDot, { backgroundColor: op.last_action === 'continue' ? '#d97706' : '#1a7f4b' }]} />
+                                    <Text style={[styles.opStatus, { color: op.last_action === 'continue' ? '#d97706' : '#1a7f4b' }]}>
+                                        {op.last_action === 'continue' ? 'Devam Ediyor' : 'İşleme Alındı'}
+                                    </Text>
+                                    <Text style={styles.opDate}>{formatDate(op.updated_at)}</Text>
+                                </View>
+                                <Text style={styles.opName}>{op.part_name}</Text>
+                                <Text style={styles.opMachine}>{op.machine_name} Makinası</Text>
+                            </View>
+                        ))
+                    )}
+                </AnimatedCard>
+
+                {/* Makinalarım */}
+                <AnimatedCard delay={motion.stagger * 4}>
+                    <SectionHeader title="Makinalarım" />
+                    {machines.length === 0 ? (
+                        <View style={styles.emptySection}>
+                            <Text style={styles.emptyText}>Henüz makina eklenmedi.</Text>
+                        </View>
+                    ) : (
+                        <>
+                            <ScrollView
+                                style={[styles.machineScroll, { maxHeight: machinesExpanded ? 999 : PAGE_SIZE * 76 }]}
+                                scrollEnabled={machinesExpanded && machines.length > PAGE_SIZE}
+                                nestedScrollEnabled
+                                showsVerticalScrollIndicator={false}
+                            >
+                                {visibleMachines.map((item) => (
+                                    <View key={item.id} style={[styles.machineCard, shadow.soft]}>
+                                        <View style={styles.machineIconWrap}>
+                                            <Text style={styles.machineIconText}>M</Text>
+                                        </View>
+                                        <View style={styles.machineInfo}>
+                                            <Text style={styles.machineName}>{item.name}</Text>
+                                            <Text style={styles.machineDate}>
+                                                {new Date(item.assigned_at).toLocaleDateString('tr-TR', {
+                                                    day: '2-digit',
+                                                    month: '2-digit',
+                                                    year: 'numeric',
+                                                })}
+                                            </Text>
+                                        </View>
+                                    </View>
+                                ))}
+                            </ScrollView>
+                            {hasMoreMachines && (
+                                <Pressable
+                                    style={styles.expandButton}
+                                    onPress={() => setMachinesExpanded((v) => !v)}
+                                    accessibilityRole="button"
+                                >
+                                    <Text style={styles.expandButtonText}>
+                                        {machinesExpanded ? 'Daha Az Göster' : `Tümünü Göster (${machines.length})`}
+                                    </Text>
+                                </Pressable>
+                            )}
+                        </>
+                    )}
+                </AnimatedCard>
+            </ScrollView>
             <LoadingOverlay visible={loading} />
         </SafeAreaView>
     );
@@ -139,23 +253,36 @@ const styles = StyleSheet.create({
         flex: 1,
         backgroundColor: colors.background,
     },
-    topBar: {
+    scroll: {
+        flex: 1,
+    },
+    content: {
+        paddingHorizontal: 16,
+        paddingTop: 12,
+        paddingBottom: 32,
+        gap: 14,
+    },
+    greetingCard: {
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'space-between',
-        paddingHorizontal: 20,
+        backgroundColor: colors.backgroundSecondary,
+        borderRadius: radius.lg,
+        borderWidth: 1,
+        borderColor: colors.border,
+        paddingHorizontal: 18,
         paddingVertical: 16,
-        backgroundColor: colors.background,
-        borderBottomWidth: 1,
-        borderBottomColor: colors.border,
     },
-    greeting: {
+    greetingLeft: {
+        flex: 1,
+    },
+    greetingLabel: {
         fontSize: 13,
         color: colors.textSecondary,
         fontWeight: '400',
     },
-    userName: {
-        fontSize: 17,
+    greetingName: {
+        fontSize: 18,
         fontWeight: '700',
         color: colors.text,
         marginTop: 2,
@@ -166,63 +293,113 @@ const styles = StyleSheet.create({
         borderWidth: 1,
         borderColor: colors.border,
         borderRadius: radius.md,
+        backgroundColor: colors.background,
     },
     logoutText: {
-        fontSize: 14,
+        fontSize: 13,
         fontWeight: '600',
         color: colors.textSecondary,
     },
     actionRow: {
         flexDirection: 'row',
-        gap: 12,
-        paddingHorizontal: 20,
-        paddingVertical: 16,
+        gap: 10,
     },
     actionButton: {
         flex: 1,
-        height: 52,
+        height: 50,
         borderRadius: radius.md,
         alignItems: 'center',
         justifyContent: 'center',
     },
-    actionButtonPrimary: {
+    actionPrimary: {
         backgroundColor: colors.primary,
     },
-    actionButtonSecondary: {
+    actionSecondary: {
         borderWidth: 1.5,
         borderColor: colors.primary,
         backgroundColor: colors.background,
     },
-    actionButtonTextPrimary: {
+    actionText: {
         ...typography.button,
-        color: colors.white,
-        fontSize: 15,
-    },
-    actionButtonTextSecondary: {
-        ...typography.button,
-        color: colors.primary,
-        fontSize: 15,
-    },
-    sectionHeader: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        paddingHorizontal: 20,
-        paddingBottom: 12,
+        fontSize: 14,
     },
     sectionTitle: {
-        fontSize: 16,
+        fontSize: 15,
         fontWeight: '700',
         color: colors.text,
+        marginBottom: 10,
     },
-    sectionCount: {
+    otherRow: {
+        flexDirection: 'row',
+        gap: 10,
+    },
+    otherButton: {
+        flex: 1,
+        height: 48,
+        borderRadius: radius.md,
+        borderWidth: 1,
+        borderColor: colors.border,
+        backgroundColor: colors.background,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    otherButtonText: {
+        fontSize: 14,
+        fontWeight: '600',
+        color: colors.text,
+    },
+    emptySection: {
+        paddingVertical: 16,
+        alignItems: 'center',
+        backgroundColor: colors.backgroundSecondary,
+        borderRadius: radius.md,
+        borderWidth: 1,
+        borderColor: colors.border,
+    },
+    emptyText: {
         fontSize: 13,
         color: colors.textSecondary,
     },
-    list: {
-        paddingHorizontal: 20,
-        paddingBottom: 24,
-        flexGrow: 1,
+    opCard: {
+        backgroundColor: colors.background,
+        borderRadius: radius.md,
+        borderWidth: 1,
+        borderColor: colors.border,
+        padding: 14,
+        marginBottom: 8,
+    },
+    opCardHeader: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        marginBottom: 6,
+    },
+    statusDot: {
+        width: 8,
+        height: 8,
+        borderRadius: 4,
+        marginRight: 6,
+    },
+    opStatus: {
+        fontSize: 12,
+        fontWeight: '700',
+        flex: 1,
+    },
+    opDate: {
+        fontSize: 11,
+        color: colors.textSecondary,
+    },
+    opName: {
+        fontSize: 15,
+        fontWeight: '600',
+        color: colors.text,
+        marginBottom: 2,
+    },
+    opMachine: {
+        fontSize: 12,
+        color: colors.textSecondary,
+    },
+    machineScroll: {
+        overflow: 'hidden',
     },
     machineCard: {
         flexDirection: 'row',
@@ -231,22 +408,22 @@ const styles = StyleSheet.create({
         borderRadius: radius.md,
         borderWidth: 1,
         borderColor: colors.border,
-        padding: 16,
-        marginBottom: 10,
+        padding: 14,
+        marginBottom: 8,
     },
-    machineIcon: {
-        width: 44,
-        height: 44,
-        borderRadius: 22,
+    machineIconWrap: {
+        width: 40,
+        height: 40,
+        borderRadius: 20,
         backgroundColor: colors.backgroundSecondary,
         borderWidth: 1,
         borderColor: colors.border,
         alignItems: 'center',
         justifyContent: 'center',
-        marginRight: 14,
+        marginRight: 12,
     },
     machineIconText: {
-        fontSize: 18,
+        fontSize: 16,
         fontWeight: '800',
         color: colors.primary,
     },
@@ -254,13 +431,22 @@ const styles = StyleSheet.create({
         flex: 1,
     },
     machineName: {
-        fontSize: 15,
+        fontSize: 14,
         fontWeight: '600',
         color: colors.text,
-        marginBottom: 3,
+        marginBottom: 2,
     },
     machineDate: {
         fontSize: 12,
         color: colors.textSecondary,
+    },
+    expandButton: {
+        alignItems: 'center',
+        paddingVertical: 10,
+    },
+    expandButtonText: {
+        fontSize: 13,
+        fontWeight: '600',
+        color: colors.primary,
     },
 });

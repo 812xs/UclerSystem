@@ -50,7 +50,7 @@ export default function AdminNavigator() {
             <Stack.Screen
                 name="ActiveOperations"
                 component={ActiveOperationsScreen}
-                options={{ title: 'Aktif İşlemler' }}
+                options={{ title: 'Aktif Üretimler' }}
             />
             <Stack.Screen
                 name="WorkerList"

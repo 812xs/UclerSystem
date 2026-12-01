@@ -3,6 +3,8 @@ import { parseQr } from '../utils/qr';
 
 export const getWorkerMachines = () => rpcAuth('worker_list_machines');
 
+export const getWorkerActiveOperations = () => rpcAuth('worker_active_operations');
+
 export async function assignMachineToWorker(qrData) {
     const { token, error } = parseQr(qrData, 'M');
     if (error) return { data: null, error };

@@ -43,7 +43,7 @@ export default function PartOperationScreen({ route, navigation }) {
             : `"${part.name}" işleme devam ediliyor.`;
 
         showToast(message, 'success');
-        navigation.navigate('WorkerHome');
+        navigation.popToTop();
     };
 
     const renderMachine = ({ item }) => {

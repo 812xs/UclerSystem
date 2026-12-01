@@ -15,3 +15,5 @@ export const createPart = (name, drawingNumber) =>
 export const getAllParts = () => rpcAuth('admin_list_parts');
 
 export const getActiveOperations = () => rpcAuth('admin_active_operations');
+
+export const getPartRoute = (partId) => rpcAuth('admin_part_route', { p_part_id: partId });
