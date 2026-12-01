@@ -2,6 +2,11 @@ name: Build APK
 
 on:
   workflow_dispatch:
+    inputs:
+      version:
+        description: 'Sürüm numarası (örn: 1.0.1)'
+        required: true
+        default: '1.0.0'
   push:
     branches: [main]
 
@@ -24,6 +29,15 @@ jobs:
           distribution: temurin
           java-version: 17
 
+      - name: Sürüm numarasını belirle
+        id: version
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "VERSION=${{ github.event.inputs.version }}" >> $GITHUB_OUTPUT
+          else
+            echo "VERSION=$(node -p "require('./app.json').expo.version")" >> $GITHUB_OUTPUT
+          fi
+
       - name: Bağımlılıkları kur
         run: |
           npm install
@@ -33,6 +47,16 @@ jobs:
         run: |
           echo "EXPO_PUBLIC_SUPABASE_URL=${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}" >> .env
           echo "EXPO_PUBLIC_SUPABASE_ANON_KEY=${{ secrets.EXPO_PUBLIC_SUPABASE_ANON_KEY }}" >> .env
+
+      - name: app.json sürümünü güncelle
+        run: |
+          node -e "
+            const fs = require('fs');
+            const app = JSON.parse(fs.readFileSync('app.json', 'utf8'));
+            app.expo.version = '${{ steps.version.outputs.VERSION }}';
+            app.expo.android.versionCode = parseInt('${{ steps.version.outputs.VERSION }}'.replace(/\./g, ''));
+            fs.writeFileSync('app.json', JSON.stringify(app, null, 2));
+          "
 
       - name: Native Android projesini üret
         run: npx expo prebuild --platform android --no-install
@@ -53,10 +77,21 @@ jobs:
           path: UclerMakina.apk
 
   release:
-    name: Release'e yükle (zip'siz indirme)
+    name: Release oluştur
     needs: [android]
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+
+      - name: Sürüm numarasını belirle
+        id: version
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "VERSION=${{ github.event.inputs.version }}" >> $GITHUB_OUTPUT
+          else
+            echo "VERSION=$(node -p "require('./app.json').expo.version")" >> $GITHUB_OUTPUT
+          fi
+
       - uses: actions/download-artifact@v4
         with:
           path: out
@@ -66,7 +101,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release delete latest --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag || true
-          gh release create latest out/UclerMakina.apk \
-            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title "Son derleme" --notes "Android APK. Commit: $GITHUB_SHA"
+          TAG="v${{ steps.version.outputs.VERSION }}"
+          gh release delete "$TAG" --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag 2>/dev/null || true
+          gh release create "$TAG" out/UclerMakina.apk \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "Üçler Makina v${{ steps.version.outputs.VERSION }}" \
+            --notes "Android APK — Sürüm ${{ steps.version.outputs.VERSION }}"
