@@ -2,7 +2,7 @@
   "expo": {
     "name": "Üçler Makina",
     "slug": "uclersystem",
-    "version": "1.0.1",
+    "version": "2.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "backgroundColor": "#FFFFFF",
@@ -12,7 +12,7 @@
     ],
     "android": {
       "package": "com.uclermakina.uclersystem",
-      "versionCode": 2,
+      "versionCode": 3,
       "backgroundColor": "#FFFFFF",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",

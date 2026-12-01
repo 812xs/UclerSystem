@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import {
+    Image,
     KeyboardAvoidingView,
     Platform,
     ScrollView,
@@ -59,11 +60,14 @@ export default function LoginScreen({ navigation }) {
                     <View style={[styles.content, { width: contentWidth }]}>
                         <FadeInView duration={900}>
                             <View style={styles.header}>
-                                <Text style={styles.appName}>Üçler Makina</Text>
-                                <Text style={styles.subtitle}>Üretim Takip Sistemi</Text>
+                                <Image
+                                    source={require('../../../assets/icon.png')}
+                                    style={styles.logo}
+                                    resizeMode="contain"
+                                    accessibilityLabel="Üçler Makina"
+                                />
                             </View>
                         </FadeInView>
-
                         <FadeInView delay={350} duration={900}>
                             <View style={[styles.card, shadow.soft]}>
                                 <Text style={styles.cardTitle}>Giriş Yap</Text>
@@ -131,16 +135,9 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         marginBottom: 32,
     },
-    appName: {
-        ...typography.title,
-        color: colors.text,
-        textAlign: 'center',
-    },
-    subtitle: {
-        ...typography.body,
-        color: colors.textSecondary,
-        textAlign: 'center',
-        marginTop: 6,
+    logo: {
+        width: 120,
+        height: 120,
     },
     card: {
         backgroundColor: colors.background,
