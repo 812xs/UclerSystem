@@ -1,6 +1,8 @@
 import React, { useCallback, useState } from 'react';
 import {
+    Alert,
     FlatList,
+    Pressable,
     RefreshControl,
     StyleSheet,
     Text,
@@ -12,7 +14,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import EmptyState from '../../components/EmptyState';
 import LoadingOverlay from '../../components/LoadingOverlay';
 import { showToast } from '../../components/Toast';
-import { getWorkerActiveOperations } from '../../services/workerService';
+import { getWorkerActiveOperations, completeOperation } from '../../services/workerService';
 import { colors, radius, shadow } from '../../theme';
 
 const PAGE_SIZE = 25;
@@ -30,6 +32,7 @@ export default function WorkerJobsScreen() {
     const [operations, setOperations] = useState([]);
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
+    const [completingId, setCompletingId] = useState(null);
     const [page, setPage] = useState(1);
 
     const loadOperations = useCallback(async () => {
@@ -53,12 +56,38 @@ export default function WorkerJobsScreen() {
         setRefreshing(false);
     };
 
+    const handleComplete = (item) => {
+        Alert.alert(
+            'İşi Bitir',
+            `"${item.part_name}" parçasını bitirdiğinizi onaylıyor musunuz?`,
+            [
+                { text: 'Vazgeç', style: 'cancel' },
+                {
+                    text: 'Evet, Bitirdim',
+                    style: 'destructive',
+                    onPress: async () => {
+                        setCompletingId(item.id);
+                        const { error } = await completeOperation(item.id);
+                        setCompletingId(null);
+                        if (error) {
+                            showToast(error, 'error');
+                            return;
+                        }
+                        showToast(`"${item.part_name}" işi tamamlandı.`, 'success');
+                        setOperations((prev) => prev.filter((op) => op.id !== item.id));
+                    },
+                },
+            ]
+        );
+    };
+
     const paginatedData = operations.slice(0, page * PAGE_SIZE);
     const hasMore = paginatedData.length < operations.length;
 
     const renderItem = ({ item }) => {
         const isContinue = item.last_action === 'continue';
         const accent = isContinue ? '#d97706' : '#1a7f4b';
+        const isCompleting = completingId === item.id;
 
         return (
             <View style={[styles.card, shadow.soft]}>
@@ -71,6 +100,18 @@ export default function WorkerJobsScreen() {
                 </View>
                 <Text style={styles.partName}>{item.part_name}</Text>
                 <Text style={styles.machineName}>{item.machine_name} Makinası</Text>
+
+                <Pressable
+                    style={[styles.completeButton, isCompleting && styles.completeButtonDisabled]}
+                    onPress={() => handleComplete(item)}
+                    disabled={isCompleting}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${item.part_name} işini bitir`}
+                >
+                    <Text style={styles.completeButtonText}>
+                        {isCompleting ? 'İşleniyor...' : 'İşi Bitirdim'}
+                    </Text>
+                </Pressable>
             </View>
         );
     };
@@ -154,5 +195,21 @@ const styles = StyleSheet.create({
     machineName: {
         fontSize: 13,
         color: colors.textSecondary,
+        marginBottom: 14,
+    },
+    completeButton: {
+        backgroundColor: '#dc2626',
+        borderRadius: radius.md,
+        height: 44,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    completeButtonDisabled: {
+        backgroundColor: colors.border,
+    },
+    completeButtonText: {
+        fontSize: 14,
+        fontWeight: '700',
+        color: '#ffffff',
     },
 });

@@ -22,8 +22,15 @@ function formatDate(dateString) {
 }
 
 function buildRouteLabel(entry) {
-    const action = entry.action === 'continue' ? 'İşleme Devam Ediyor' : 'İşleme Alındı';
-    return `${entry.worker_name} Tarafından ${entry.machine_name} Makinasında ${action}.`;
+    let action;
+    if (entry.action === 'continue') {
+        action = `${entry.machine_name} Makinasında İşleme Devam Ediyor`;
+    } else if (entry.action === 'complete') {
+        action = `${entry.machine_name} Makinasında İşi Bitirdi`;
+    } else {
+        action = `${entry.machine_name} Makinasında İşleme Aldı`;
+    }
+    return `${entry.worker_name} ${action}.`;
 }
 
 /**

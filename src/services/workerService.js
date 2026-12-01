@@ -20,3 +20,6 @@ export async function scanPart(qrData) {
 
 export const startOrContinueOperation = (partId, machineId) =>
     rpcAuth('worker_start_part', { p_part_id: partId, p_machine_id: machineId });
+
+export const completeOperation = (operationId) =>
+    rpcAuth('worker_complete_operation', { p_operation_id: operationId });

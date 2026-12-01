@@ -1,7 +1,8 @@
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import React from 'react';
-import { Text } from 'react-native';
+import { View } from 'react-native';
+import Svg, { Path, Circle } from 'react-native-svg';
 
 import WorkerHomeScreen from '../screens/worker/WorkerHomeScreen';
 import WorkerMachinesScreen from '../screens/worker/WorkerMachinesScreen';
@@ -41,21 +42,9 @@ function HomeStack() {
                 component={WorkerHomeScreen}
                 options={{ headerShown: false }}
             />
-            <Stack.Screen
-                name="MachineScan"
-                component={MachineScanScreen}
-                options={{ title: 'Makina Ekle' }}
-            />
-            <Stack.Screen
-                name="PartScan"
-                component={PartScanScreen}
-                options={{ title: 'Parça Tara' }}
-            />
-            <Stack.Screen
-                name="PartOperation"
-                component={PartOperationScreen}
-                options={{ title: 'İşlem' }}
-            />
+            <Stack.Screen name="MachineScan" component={MachineScanScreen} options={{ title: 'Makina Ekle' }} />
+            <Stack.Screen name="PartScan" component={PartScanScreen} options={{ title: 'Parça Tara' }} />
+            <Stack.Screen name="PartOperation" component={PartOperationScreen} options={{ title: 'İşlem' }} />
         </Stack.Navigator>
     );
 }
@@ -63,68 +52,60 @@ function HomeStack() {
 function AdminStack() {
     return (
         <Stack.Navigator screenOptions={stackScreenOptions}>
-            <Stack.Screen
-                name="AdminPanel"
-                component={AdminPanelScreen}
-                options={{ headerShown: false }}
-            />
-            <Stack.Screen
-                name="WorkerList"
-                component={WorkerListScreen}
-                options={{ title: 'İşçiler' }}
-            />
-            <Stack.Screen
-                name="MachineList"
-                component={MachineListScreen}
-                options={{ title: 'Makinalar' }}
-            />
-            <Stack.Screen
-                name="PartList"
-                component={PartListScreen}
-                options={{ title: 'Parçalar' }}
-            />
-            <Stack.Screen
-                name="ActiveOperations"
-                component={ActiveOperationsScreen}
-                options={{ title: 'Aktif Üretimler' }}
-            />
-            <Stack.Screen
-                name="QrDetail"
-                component={QrDetailScreen}
-                options={{ title: 'QR Kod' }}
-            />
-            <Stack.Screen
-                name="CreateWorker"
-                component={CreateWorkerScreen}
-                options={{ title: 'İşçi Ekle' }}
-            />
-            <Stack.Screen
-                name="CreateMachine"
-                component={CreateMachineScreen}
-                options={{ title: 'Makina Ekle' }}
-            />
-            <Stack.Screen
-                name="CreatePart"
-                component={CreatePartScreen}
-                options={{ title: 'Parça Ekle' }}
-            />
+            <Stack.Screen name="AdminPanel" component={AdminPanelScreen} options={{ headerShown: false }} />
+            <Stack.Screen name="WorkerList" component={WorkerListScreen} options={{ title: 'İşçiler' }} />
+            <Stack.Screen name="MachineList" component={MachineListScreen} options={{ title: 'Makinalar' }} />
+            <Stack.Screen name="PartList" component={PartListScreen} options={{ title: 'Parçalar' }} />
+            <Stack.Screen name="ActiveOperations" component={ActiveOperationsScreen} options={{ title: 'Aktif Üretimler' }} />
+            <Stack.Screen name="QrDetail" component={QrDetailScreen} options={{ title: 'QR Kod' }} />
+            <Stack.Screen name="CreateWorker" component={CreateWorkerScreen} options={{ title: 'İşçi Ekle' }} />
+            <Stack.Screen name="CreateMachine" component={CreateMachineScreen} options={{ title: 'Makina Ekle' }} />
+            <Stack.Screen name="CreatePart" component={CreatePartScreen} options={{ title: 'Parça Ekle' }} />
         </Stack.Navigator>
     );
 }
 
-const TAB_ICONS = {
-    'Ana Sayfa': '⌂',
-    'Makinalarım': '⚙',
-    'İşlerim': '◉',
-    'Hesabım': '○',
-    'Yönetim Paneli': '◈',
-};
-
-function TabIcon({ label, focused }) {
+function HomeIcon({ color, size }) {
     return (
-        <Text style={{ fontSize: 20, color: focused ? colors.primary : colors.textSecondary }}>
-            {TAB_ICONS[label] ?? '●'}
-        </Text>
+        <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+            <Path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+            <Path d="M9 22V12h6v10" />
+        </Svg>
+    );
+}
+
+function MachinesIcon({ color, size }) {
+    return (
+        <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+            <Path d="M12 20h9" />
+            <Path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+        </Svg>
+    );
+}
+
+function JobsIcon({ color, size }) {
+    return (
+        <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+            <Path d="M9 11l3 3L22 4" />
+            <Path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+        </Svg>
+    );
+}
+
+function AdminIcon({ color, size }) {
+    return (
+        <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+            <Path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+        </Svg>
+    );
+}
+
+function AccountIcon({ color, size }) {
+    return (
+        <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+            <Circle cx={12} cy={8} r={4} />
+            <Path d="M4 20c0-4 3.6-7 8-7s8 3 8 7" />
+        </Svg>
     );
 }
 
@@ -136,7 +117,7 @@ export default function WorkerNavigator({ role }) {
 
     return (
         <Tab.Navigator
-            screenOptions={({ route }) => ({
+            screenOptions={{
                 headerShown: false,
                 tabBarActiveTintColor: colors.primary,
                 tabBarInactiveTintColor: colors.textSecondary,
@@ -144,24 +125,45 @@ export default function WorkerNavigator({ role }) {
                     backgroundColor: colors.background,
                     borderTopColor: colors.border,
                     borderTopWidth: 1,
-                    height: 60,
-                    paddingBottom: 8,
-                    paddingTop: 6,
+                    height: 56,
+                    paddingBottom: 6,
+                    paddingTop: 4,
                 },
                 tabBarLabelStyle: {
                     fontSize: 11,
                     fontWeight: '600',
                 },
-                tabBarIcon: ({ focused }) => (
-                    <TabIcon label={route.name} focused={focused} />
-                ),
-            })}
+            }}
         >
-            <Tab.Screen name="Ana Sayfa" component={HomeStack} />
-            <Tab.Screen name="Makinalarım" component={WorkerMachinesScreen} />
-            <Tab.Screen name="İşlerim" component={WorkerJobsScreen} />
+            <Tab.Screen
+                name="Ana Sayfa"
+                component={HomeStack}
+                options={{
+                    tabBarIcon: ({ color }) => <HomeIcon color={color} size={22} />,
+                }}
+            />
+            <Tab.Screen
+                name="Makinalarım"
+                component={WorkerMachinesScreen}
+                options={{
+                    tabBarIcon: ({ color }) => <MachinesIcon color={color} size={22} />,
+                }}
+            />
+            <Tab.Screen
+                name="İşlerim"
+                component={WorkerJobsScreen}
+                options={{
+                    tabBarIcon: ({ color }) => <JobsIcon color={color} size={22} />,
+                }}
+            />
             {isAdmin && (
-                <Tab.Screen name="Yönetim Paneli" component={AdminStack} />
+                <Tab.Screen
+                    name="Yönetim Paneli"
+                    component={AdminStack}
+                    options={{
+                        tabBarIcon: ({ color }) => <AdminIcon color={color} size={22} />,
+                    }}
+                />
             )}
             <Tab.Screen
                 name="Hesabım"
@@ -173,6 +175,7 @@ export default function WorkerNavigator({ role }) {
                 }}
                 options={{
                     tabBarInactiveTintColor: colors.border,
+                    tabBarIcon: ({ color }) => <AccountIcon color={color} size={22} />,
                 }}
             />
         </Tab.Navigator>

@@ -9,13 +9,11 @@ import UpdateModal from './src/components/UpdateModal';
 import { checkForUpdate } from './src/services/updateService';
 import { colors } from './src/theme';
 
-const APP_VERSION = '1.0.0';
-
 export default function App() {
     const [updateInfo, setUpdateInfo] = useState(null);
 
     useEffect(() => {
-        checkForUpdate(APP_VERSION).then((result) => {
+        checkForUpdate().then((result) => {
             if (result?.hasUpdate) {
                 setUpdateInfo(result);
             }
