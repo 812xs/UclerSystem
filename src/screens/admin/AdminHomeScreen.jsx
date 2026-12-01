@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import ChevronRightIcon from '../../assets/icons/ChevronRightIcon';
 import FadeInView from '../../components/FadeInView';
 import useAuthStore from '../../store/authStore';
-import { colors, radius, shadow, typography } from '../../theme';
+import { colors, radius, shadow } from '../../theme';
 
 const MENU_ITEMS = [
     {
