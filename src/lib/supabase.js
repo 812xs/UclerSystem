@@ -1,4 +1,4 @@
-import { createClient } from '@supabase/supabase-js';
+import { PostgrestClient } from '@supabase/postgrest-js';
 
 const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const supabaseAnonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
@@ -9,12 +9,12 @@ if (!supabaseUrl || !supabaseAnonKey) {
     );
 }
 
-// Supabase Auth kullanılmaz: tablolara doğrudan erişim kapalıdır, yalnızca RPC çağrılır.
+// Yalnızca RPC çağrılır: tablolara doğrudan erişim kapalıdır, Supabase Auth ve Realtime kullanılmaz.
 // Oturum anahtarı sunucudaki app_sessions tablosunda tutulur (bkz. supabase/migrations).
-export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
-    auth: {
-        persistSession: false,
-        autoRefreshToken: false,
-        detectSessionInUrl: false,
+// Not: tam supabase-js yerine postgrest-js kullanılır; realtime bağımlılığı (ws/zlib) Android'de paketlenemez.
+export const supabase = new PostgrestClient(`${supabaseUrl.replace(/\/$/, '')}/rest/v1`, {
+    headers: {
+        apikey: supabaseAnonKey,
+        Authorization: `Bearer ${supabaseAnonKey}`,
     },
 });
