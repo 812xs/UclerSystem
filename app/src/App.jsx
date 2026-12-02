@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import TitleBar from './components/TitleBar';
 import Sidebar from './components/Sidebar';
 import { ToastProvider } from './components/Toast';
+import UpdateNotification from './components/UpdateNotification';
 import { useAuthStore } from './store/authStore';
 import LoginPage from './pages/LoginPage';
 import HomePage from './pages/HomePage';
@@ -55,6 +56,7 @@ export default function App() {
                     <Route path="/*" element={<AuthGuard />} />
                 </Routes>
             </BrowserRouter>
+            <UpdateNotification />
         </ToastProvider>
     );
 }

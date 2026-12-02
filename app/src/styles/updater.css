@@ -1,0 +1,174 @@
+.update-banner {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    z-index: 8000;
+    width: 340px;
+    background: var(--color-bg-secondary);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg);
+    overflow: hidden;
+    animation: update-in 280ms ease forwards;
+}
+
+@keyframes update-in {
+    from {
+        opacity: 0;
+        transform: translateY(12px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.update-banner-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 16px 10px;
+}
+
+.update-banner-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: var(--radius-md);
+    background: var(--color-primary-subtle);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--color-primary);
+    flex-shrink: 0;
+}
+
+.update-banner-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--color-text);
+    flex: 1;
+}
+
+.update-banner-version {
+    font-size: 11px;
+    color: var(--color-text-secondary);
+    background: var(--color-bg-tertiary);
+    border: 1px solid var(--color-border);
+    border-radius: 4px;
+    padding: 2px 6px;
+}
+
+.update-banner-close {
+    width: 24px;
+    height: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-sm);
+    color: var(--color-text-secondary);
+    transition: background var(--transition), color var(--transition);
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.update-banner-close:hover {
+    background: var(--color-bg-tertiary);
+    color: var(--color-text);
+}
+
+.update-banner-body {
+    padding: 0 16px 14px;
+}
+
+.update-banner-desc {
+    font-size: 12px;
+    color: var(--color-text-secondary);
+    margin-bottom: 12px;
+    line-height: 1.5;
+}
+
+.update-progress-bar {
+    height: 4px;
+    background: var(--color-bg-tertiary);
+    border-radius: 2px;
+    overflow: hidden;
+    margin-bottom: 6px;
+}
+
+.update-progress-fill {
+    height: 100%;
+    background: var(--color-primary);
+    border-radius: 2px;
+    transition: width 300ms ease;
+}
+
+.update-progress-label {
+    font-size: 11px;
+    color: var(--color-text-secondary);
+    text-align: right;
+    margin-bottom: 12px;
+}
+
+.update-banner-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.update-btn-primary {
+    flex: 1;
+    height: 34px;
+    background: var(--color-primary);
+    color: var(--color-white);
+    border-radius: var(--radius-md);
+    font-size: 12px;
+    font-weight: 700;
+    font-family: var(--font-sans);
+    border: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: background var(--transition);
+}
+
+.update-btn-primary:hover:not(:disabled) {
+    background: var(--color-primary-hover);
+}
+
+.update-btn-primary:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.update-btn-secondary {
+    height: 34px;
+    padding: 0 14px;
+    background: var(--color-bg-tertiary);
+    color: var(--color-text-secondary);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    font-size: 12px;
+    font-weight: 600;
+    font-family: var(--font-sans);
+    cursor: pointer;
+    transition: background var(--transition), color var(--transition);
+}
+
+.update-btn-secondary:hover {
+    background: var(--color-bg-secondary);
+    color: var(--color-text);
+}
+
+.update-spinner {
+    width: 14px;
+    height: 14px;
+    border: 2px solid rgba(255, 255, 255, 0.3);
+    border-top-color: var(--color-white);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}

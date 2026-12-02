@@ -118,8 +118,10 @@ jobs:
             fs.writeFileSync('package.json', JSON.stringify(pkg, null, 2));
           "
 
-      - name: EXE derle
+      - name: EXE derle ve yayınla
         working-directory: app
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: npm run build
 
       - name: EXE dosyasını bul ve kopyala
@@ -129,10 +131,20 @@ jobs:
           EXE=$(find dist-electron -name "*.exe" | grep -v "unins" | head -n 1)
           cp "$EXE" ../UclerMakina-Setup.exe
 
+      - name: latest.yml dosyasını kopyala
+        working-directory: app
+        shell: bash
+        run: |
+          if [ -f "dist-electron/latest.yml" ]; then
+            cp dist-electron/latest.yml ../latest.yml
+          fi
+
       - uses: actions/upload-artifact@v4
         with:
           name: UclerMakina-exe
-          path: UclerMakina-Setup.exe
+          path: |
+            UclerMakina-Setup.exe
+            latest.yml
 
   release:
     name: Release oluştur
@@ -161,7 +173,13 @@ jobs:
         run: |
           TAG="v${{ steps.version.outputs.VERSION }}"
           gh release delete "$TAG" --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag 2>/dev/null || true
-          gh release create "$TAG" out/UclerMakina.apk out/UclerMakina-Setup.exe \
+
+          EXTRA_FILES=""
+          if [ -f "out/latest.yml" ]; then
+            EXTRA_FILES="out/latest.yml"
+          fi
+
+          gh release create "$TAG" out/UclerMakina.apk out/UclerMakina-Setup.exe $EXTRA_FILES \
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
             --title "Üçler Makina v${{ steps.version.outputs.VERSION }}" \

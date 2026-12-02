@@ -6,7 +6,39 @@ contextBridge.exposeInMainWorld('electronAPI', {
     close: () => ipcRenderer.send('window:close'),
     isMaximized: () => ipcRenderer.invoke('window:isMaximized'),
     onMaximizedChange: (callback) => {
-        ipcRenderer.on('window:maximized', (_event, value) => callback(value));
-        return () => ipcRenderer.removeAllListeners('window:maximized');
+        const handler = (_event, value) => callback(value);
+        ipcRenderer.on('window:maximized', handler);
+        return () => ipcRenderer.removeListener('window:maximized', handler);
+    },
+
+    updater: {
+        checkNow: () => ipcRenderer.invoke('updater:checkNow'),
+        download: () => ipcRenderer.send('updater:download'),
+        install: () => ipcRenderer.send('updater:install'),
+        onAvailable: (callback) => {
+            const handler = (_event, info) => callback(info);
+            ipcRenderer.on('updater:available', handler);
+            return () => ipcRenderer.removeListener('updater:available', handler);
+        },
+        onNotAvailable: (callback) => {
+            const handler = () => callback();
+            ipcRenderer.on('updater:notAvailable', handler);
+            return () => ipcRenderer.removeListener('updater:notAvailable', handler);
+        },
+        onProgress: (callback) => {
+            const handler = (_event, progress) => callback(progress);
+            ipcRenderer.on('updater:progress', handler);
+            return () => ipcRenderer.removeListener('updater:progress', handler);
+        },
+        onDownloaded: (callback) => {
+            const handler = (_event, info) => callback(info);
+            ipcRenderer.on('updater:downloaded', handler);
+            return () => ipcRenderer.removeListener('updater:downloaded', handler);
+        },
+        onError: (callback) => {
+            const handler = (_event, message) => callback(message);
+            ipcRenderer.on('updater:error', handler);
+            return () => ipcRenderer.removeListener('updater:error', handler);
+        },
     },
 });

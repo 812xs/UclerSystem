@@ -1,4 +1,5 @@
 import { app, BrowserWindow, ipcMain } from 'electron';
+import { autoUpdater } from 'electron-updater';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
 
@@ -6,6 +7,9 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
 const isDev = process.env.NODE_ENV === 'development' || !app.isPackaged;
+
+autoUpdater.autoDownload = false;
+autoUpdater.autoInstallOnAppQuit = true;
 
 /**
  * @returns {BrowserWindow}
@@ -33,7 +37,12 @@ function createWindow() {
         win.loadFile(join(__dirname, '../dist/index.html'));
     }
 
-    win.once('ready-to-show', () => win.show());
+    win.once('ready-to-show', () => {
+        win.show();
+        if (!isDev) {
+            autoUpdater.checkForUpdates().catch(() => {});
+        }
+    });
 
     return win;
 }
@@ -52,6 +61,51 @@ app.whenReady().then(() => {
 
     win.on('maximize', () => win.webContents.send('window:maximized', true));
     win.on('unmaximize', () => win.webContents.send('window:maximized', false));
+
+    ipcMain.on('updater:download', () => {
+        autoUpdater.downloadUpdate().catch(() => {});
+    });
+
+    ipcMain.on('updater:install', () => {
+        autoUpdater.quitAndInstall(false, true);
+    });
+
+    ipcMain.handle('updater:checkNow', async () => {
+        if (isDev) return null;
+        try {
+            const result = await autoUpdater.checkForUpdates();
+            return result?.updateInfo ?? null;
+        } catch {
+            return null;
+        }
+    });
+
+    autoUpdater.on('update-available', (info) => {
+        win.webContents.send('updater:available', {
+            version: info.version,
+            releaseNotes: info.releaseNotes ?? null,
+        });
+    });
+
+    autoUpdater.on('update-not-available', () => {
+        win.webContents.send('updater:notAvailable');
+    });
+
+    autoUpdater.on('download-progress', (progress) => {
+        win.webContents.send('updater:progress', {
+            percent: Math.round(progress.percent),
+            transferred: progress.transferred,
+            total: progress.total,
+        });
+    });
+
+    autoUpdater.on('update-downloaded', (info) => {
+        win.webContents.send('updater:downloaded', { version: info.version });
+    });
+
+    autoUpdater.on('error', (err) => {
+        win.webContents.send('updater:error', err.message ?? 'Güncelleme hatası.');
+    });
 });
 
 app.on('window-all-closed', () => {

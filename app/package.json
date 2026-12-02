@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@supabase/supabase-js": "2.49.4",
+    "electron-updater": "6.3.9",
     "react": "19.1.0",
     "react-dom": "19.1.0",
     "react-router-dom": "7.6.2",
@@ -31,6 +32,13 @@
     "directories": {
       "output": "dist-electron"
     },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "812xs",
+        "repo": "UclerSystem"
+      }
+    ],
     "win": {
       "target": "nsis"
     },
