@@ -7,8 +7,13 @@ import UpdateNotification from './components/UpdateNotification';
 import { useAuthStore } from './store/authStore';
 import LoginPage from './pages/LoginPage';
 import HomePage from './pages/HomePage';
-import ComingSoonPage from './pages/ComingSoonPage';
 import StatisticsPage from './pages/StatisticsPage';
+import WorkersPage from './pages/WorkersPage';
+import MachinesPage from './pages/MachinesPage';
+import PartsPage from './pages/PartsPage';
+import AdminsPage from './pages/AdminsPage';
+import CompletedOperationsPage from './pages/CompletedOperationsPage';
+import ComingSoonPage from './pages/ComingSoonPage';
 import './styles/layout.css';
 
 function ProtectedLayout() {
@@ -22,14 +27,14 @@ function ProtectedLayout() {
                         <Route path="/" element={<HomePage />} />
                         <Route path="/istatistikler" element={<StatisticsPage />} />
                         <Route path="/canli-uretim" element={<ComingSoonPage title="Canlı Üretim Takibi" />} />
-                        <Route path="/calisanlar" element={<ComingSoonPage title="Çalışan Yönetimi" />} />
-                        <Route path="/makinalar" element={<ComingSoonPage title="Makina Yönetimi" />} />
-                        <Route path="/parcalar" element={<ComingSoonPage title="Parça Yönetimi" />} />
+                        <Route path="/calisanlar" element={<WorkersPage />} />
+                        <Route path="/makinalar" element={<MachinesPage />} />
+                        <Route path="/parcalar" element={<PartsPage />} />
+                        <Route path="/yoneticiler" element={<AdminsPage />} />
                         <Route path="/mesai-bildirimleri" element={<ComingSoonPage title="Mesai Bildirimleri" />} />
                         <Route path="/izin-bildirimleri" element={<ComingSoonPage title="İzin Bildirimleri" />} />
                         <Route path="/durum-bildirimleri" element={<ComingSoonPage title="Durum Bildirimleri" />} />
-                        <Route path="/gecmis-uretimler" element={<ComingSoonPage title="Geçmiş Üretimler" />} />
-                        <Route path="/yoneticiler" element={<ComingSoonPage title="Yöneticiler" />} />
+                        <Route path="/gecmis-uretimler" element={<CompletedOperationsPage />} />
                         <Route path="*" element={<Navigate to="/" replace />} />
                     </Routes>
                 </main>

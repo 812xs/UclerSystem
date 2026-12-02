@@ -1,10 +1,16 @@
 .stat-page {
     padding: 24px 28px;
     min-height: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
 }
 
 .stat-header {
-    margin-bottom: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
 }
 
 .stat-page-title {
@@ -14,10 +20,14 @@
     margin: 0;
 }
 
+.stat-refresh-btn {
+    flex-shrink: 0;
+}
+
 .stat-grid {
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 20px;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
 }
 
 .stat-card {
@@ -25,47 +35,40 @@
     border: 1px solid var(--color-border);
     border-radius: var(--radius-lg);
     overflow: hidden;
+    display: flex;
+    flex-direction: column;
 }
 
 .stat-card-title {
-    font-size: 0.875rem;
-    font-weight: 600;
-    color: var(--color-text);
-    padding: 16px 20px 12px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+    padding: 14px 16px 10px;
     border-bottom: 1px solid var(--color-border);
     margin: 0;
 }
 
 .stat-card-body {
-    padding: 16px 20px;
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-}
-
-.stat-chart-wrap {
-    height: 180px;
-    position: relative;
+    padding: 8px 0;
+    flex: 1;
 }
 
 .stat-ranking {
     list-style: none;
     margin: 0;
     padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
 }
 
 .stat-ranking-item {
     display: grid;
-    grid-template-columns: 24px 1fr auto;
+    grid-template-columns: 28px 1fr auto;
+    grid-template-rows: auto 4px;
     align-items: center;
-    gap: 8px;
+    column-gap: 8px;
+    padding: 8px 16px 4px;
     position: relative;
-    padding: 6px 8px;
-    border-radius: var(--radius-sm);
-    overflow: hidden;
 }
 
 .stat-rank-number {
@@ -73,6 +76,17 @@
     font-weight: 700;
     color: var(--color-text-muted);
     text-align: center;
+    grid-row: 1;
+    grid-column: 1;
+}
+
+.stat-rank-info {
+    grid-row: 1;
+    grid-column: 2;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
 }
 
 .stat-rank-name {
@@ -82,26 +96,39 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    position: relative;
-    z-index: 1;
+}
+
+.stat-rank-secondary {
+    font-size: 11px;
+    color: var(--color-text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .stat-rank-value {
+    grid-row: 1;
+    grid-column: 3;
     font-size: 12px;
     font-weight: 600;
     color: var(--color-text-secondary);
     white-space: nowrap;
-    position: relative;
-    z-index: 1;
 }
 
-.stat-rank-bar {
-    position: absolute;
-    left: 0;
-    top: 0;
-    bottom: 0;
-    background: var(--color-primary-subtle);
-    border-radius: var(--radius-sm);
+.stat-rank-track {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    height: 3px;
+    background: var(--color-bg-tertiary);
+    border-radius: 2px;
+    overflow: hidden;
+    margin-top: 4px;
+}
+
+.stat-rank-fill {
+    height: 100%;
+    background: var(--color-primary);
+    border-radius: 2px;
     transition: width 0.4s ease;
     min-width: 4px;
 }
@@ -110,39 +137,8 @@
     font-size: 13px;
     color: var(--color-text-muted);
     text-align: center;
-    padding: 24px 0;
+    padding: 24px 16px;
     margin: 0;
-}
-
-.stat-longest-part {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    padding: 8px 0;
-}
-
-.stat-longest-part-name {
-    font-size: 1.125rem;
-    font-weight: 700;
-    color: var(--color-text);
-}
-
-.stat-longest-part-meta {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
-
-.stat-longest-part-label {
-    font-size: 12px;
-    color: var(--color-text-secondary);
-    min-width: 80px;
-}
-
-.stat-longest-part-value {
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--color-text);
 }
 
 .stat-loading {
@@ -176,9 +172,17 @@
     height: 200px;
     color: var(--color-danger);
     font-size: 14px;
+    padding: 24px;
+    text-align: center;
 }
 
-@media (max-width: 1024px) {
+@media (max-width: 1280px) {
+    .stat-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 768px) {
     .stat-grid {
         grid-template-columns: 1fr;
     }
@@ -188,7 +192,7 @@
     .stat-spinner {
         animation: none;
     }
-    .stat-rank-bar {
+    .stat-rank-fill {
         transition: none;
     }
 }
