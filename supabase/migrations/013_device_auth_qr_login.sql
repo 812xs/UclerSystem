@@ -56,6 +56,7 @@ $$;
 -- ============================================================
 -- RPC: worker_list_authorized_devices (güncellendi — ip ve platform döner)
 -- ============================================================
+DROP FUNCTION IF EXISTS worker_list_authorized_devices(TEXT);
 CREATE OR REPLACE FUNCTION worker_list_authorized_devices(p_token TEXT)
 RETURNS JSONB
 LANGUAGE plpgsql
