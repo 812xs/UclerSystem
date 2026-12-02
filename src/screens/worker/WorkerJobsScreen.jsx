@@ -35,6 +35,7 @@ export default function WorkerJobsScreen() {
     const [completingId, setCompletingId] = useState(null);
     const [confirmItem, setConfirmItem] = useState(null);
     const [page, setPage] = useState(1);
+    const flatListRef = React.useRef(null);
 
     const loadOperations = useCallback(async () => {
         const { data, error } = await getWorkerActiveOperations();
@@ -44,6 +45,7 @@ export default function WorkerJobsScreen() {
 
     useFocusEffect(
         useCallback(() => {
+            flatListRef.current?.scrollToOffset({ offset: 0, animated: false });
             setLoading(true);
             setPage(1);
             loadOperations().finally(() => setLoading(false));
@@ -82,26 +84,24 @@ export default function WorkerJobsScreen() {
 
         return (
             <View style={[styles.card, shadow.soft]}>
-                <View style={styles.cardTop}>
-                    <View style={styles.cardHeader}>
-                        <View style={[styles.statusDot, { backgroundColor: accent }]} />
-                        <Text style={[styles.statusLabel, { color: accent }]}>
-                            {isContinue ? 'Devam Ediyor' : 'İşleme Alındı'}
-                        </Text>
-                        <Text style={styles.date}>{formatDate(item.updated_at)}</Text>
-                    </View>
-                    <Pressable
-                        style={[styles.completeIconButton, isCompleting && styles.completeIconButtonDisabled]}
-                        onPress={() => setConfirmItem(item)}
-                        disabled={isCompleting}
-                        accessibilityRole="button"
-                        accessibilityLabel={`${item.part_name} işini bitir`}
-                    >
-                        <Text style={styles.completeIconText}>🛠</Text>
-                    </Pressable>
+                <View style={styles.cardHeader}>
+                    <View style={[styles.statusDot, { backgroundColor: accent }]} />
+                    <Text style={[styles.statusLabel, { color: accent }]}>
+                        {isContinue ? 'Devam Ediyor' : 'İşleme Alındı'}
+                    </Text>
+                    <Text style={styles.date}>{formatDate(item.updated_at)}</Text>
                 </View>
                 <Text style={styles.partName}>{item.part_name}</Text>
                 <Text style={styles.machineName}>{item.machine_name} Makinası</Text>
+                <Pressable
+                    style={[styles.completeButton, isCompleting && styles.completeButtonDisabled]}
+                    onPress={() => setConfirmItem(item)}
+                    disabled={isCompleting}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${item.part_name} işini bitir`}
+                >
+                    <Text style={styles.completeButtonText}>İşi Bitirdim</Text>
+                </Pressable>
             </View>
         );
     };
@@ -109,6 +109,7 @@ export default function WorkerJobsScreen() {
     return (
         <SafeAreaView style={styles.safe} edges={['top']}>
             <FlatList
+                ref={flatListRef}
                 data={paginatedData}
                 keyExtractor={(item) => item.id}
                 renderItem={renderItem}
@@ -167,15 +168,10 @@ const styles = StyleSheet.create({
         padding: 16,
         marginBottom: 10,
     },
-    cardTop: {
-        flexDirection: 'row',
-        alignItems: 'flex-start',
-        marginBottom: 8,
-    },
     cardHeader: {
-        flex: 1,
         flexDirection: 'row',
         alignItems: 'center',
+        marginBottom: 8,
     },
     statusDot: {
         width: 8,
@@ -191,22 +187,6 @@ const styles = StyleSheet.create({
     date: {
         fontSize: 11,
         color: colors.textSecondary,
-        marginRight: 8,
-    },
-    completeIconButton: {
-        width: 36,
-        height: 36,
-        borderRadius: radius.md,
-        backgroundColor: '#dc2626',
-        alignItems: 'center',
-        justifyContent: 'center',
-        marginLeft: 8,
-    },
-    completeIconButtonDisabled: {
-        backgroundColor: colors.border,
-    },
-    completeIconText: {
-        fontSize: 16,
     },
     partName: {
         fontSize: 15,
@@ -217,5 +197,21 @@ const styles = StyleSheet.create({
     machineName: {
         fontSize: 13,
         color: colors.textSecondary,
+        marginBottom: 10,
+    },
+    completeButton: {
+        alignSelf: 'flex-start',
+        paddingVertical: 6,
+        paddingHorizontal: 14,
+        borderRadius: radius.md,
+        backgroundColor: '#dc2626',
+    },
+    completeButtonDisabled: {
+        backgroundColor: colors.border,
+    },
+    completeButtonText: {
+        fontSize: 12,
+        fontWeight: '700',
+        color: '#ffffff',
     },
 });

@@ -26,3 +26,21 @@ export const getPartRoute = (partId) => rpcAuth('admin_part_route', { p_part_id:
 export const getCompletedOperations = () => rpcAuth('admin_completed_operations');
 
 export const getForms = (formType) => rpcAuth('admin_get_forms', { p_type: formType });
+
+export const updateWorker = (workerId, fullName) =>
+    rpcAuth('admin_update_worker', { p_worker_id: workerId, p_name: fullName });
+
+export const deleteWorker = (workerId) =>
+    rpcAuth('admin_delete_worker', { p_worker_id: workerId });
+
+export const updateMachine = (machineId, name) =>
+    rpcAuth('admin_update_machine', { p_machine_id: machineId, p_name: name });
+
+export const deleteMachine = (machineId) =>
+    rpcAuth('admin_delete_machine', { p_machine_id: machineId });
+
+export const updatePart = (partId, name, drawingNumber) =>
+    rpcAuth('admin_update_part', { p_part_id: partId, p_name: name, p_drawing_number: drawingNumber });
+
+export const deletePart = (partId) =>
+    rpcAuth('admin_delete_part', { p_part_id: partId });

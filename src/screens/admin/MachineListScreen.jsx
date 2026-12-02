@@ -5,31 +5,37 @@ import {
     RefreshControl,
     StyleSheet,
     Text,
+    TextInput,
     View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 
-import FadeInView from '../../components/FadeInView';
 import PlusIcon from '../../assets/icons/PlusIcon';
+import EditIcon from '../../assets/icons/EditIcon';
+import TrashIcon from '../../assets/icons/TrashIcon';
+import QrIcon from '../../assets/icons/QrIcon';
+import ConfirmModal from '../../components/ConfirmModal';
 import EmptyState from '../../components/EmptyState';
 import LoadingOverlay from '../../components/LoadingOverlay';
 import { showToast } from '../../components/Toast';
-import { getAllMachines } from '../../services/adminService';
+import { getAllMachines, updateMachine, deleteMachine } from '../../services/adminService';
 import { colors, radius, shadow, typography } from '../../theme';
 
 export default function MachineListScreen({ navigation }) {
     const [machines, setMachines] = useState([]);
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
+    const [editTarget, setEditTarget] = useState(null);
+    const [editName, setEditName] = useState('');
+    const [editLoading, setEditLoading] = useState(false);
+    const [deleteTarget, setDeleteTarget] = useState(null);
+    const [deleteLoading, setDeleteLoading] = useState(false);
 
     const loadMachines = useCallback(async () => {
         const { data, error } = await getAllMachines();
-        if (error) {
-            showToast(error, 'error');
-        } else {
-            setMachines(data);
-        }
+        if (error) showToast(error, 'error');
+        else setMachines(data);
     }, []);
 
     useFocusEffect(
@@ -45,18 +51,41 @@ export default function MachineListScreen({ navigation }) {
         setRefreshing(false);
     };
 
+    const handleEditConfirm = async () => {
+        if (!editName.trim()) {
+            showToast('Makina adı boş olamaz.', 'warning');
+            return;
+        }
+        setEditLoading(true);
+        const { error } = await updateMachine(editTarget.id, editName.trim());
+        setEditLoading(false);
+        if (error) {
+            showToast(error, 'error');
+            return;
+        }
+        setMachines((prev) =>
+            prev.map((m) => (m.id === editTarget.id ? { ...m, name: editName.trim() } : m))
+        );
+        setEditTarget(null);
+        showToast('Makina güncellendi.', 'success');
+    };
+
+    const handleDeleteConfirm = async () => {
+        setDeleteLoading(true);
+        const { error } = await deleteMachine(deleteTarget.id);
+        setDeleteLoading(false);
+        if (error) {
+            showToast(error, 'error');
+            setDeleteTarget(null);
+            return;
+        }
+        setMachines((prev) => prev.filter((m) => m.id !== deleteTarget.id));
+        setDeleteTarget(null);
+        showToast('Makina silindi.', 'success');
+    };
+
     const renderMachine = ({ item }) => (
-        <Pressable
-            style={[styles.card, shadow.soft]}
-            onPress={() =>
-                navigation.navigate('QrDetail', {
-                    value: item.qr_value,
-                    label: item.name,
-                    sublabel: 'Makina QR Kodu',
-                })
-            }
-            accessibilityRole="button"
-        >
+        <View style={[styles.card, shadow.soft]}>
             <View style={styles.iconWrap}>
                 <Text style={styles.iconText}>M</Text>
             </View>
@@ -70,8 +99,42 @@ export default function MachineListScreen({ navigation }) {
                     })}
                 </Text>
             </View>
-            <Text style={styles.qrHint}>QR</Text>
-        </Pressable>
+            <View style={styles.actions}>
+                <Pressable
+                    style={styles.actionBtn}
+                    onPress={() =>
+                        navigation.navigate('QrDetail', {
+                            value: item.qr_value,
+                            label: item.name,
+                            sublabel: 'Makina QR Kodu',
+                        })
+                    }
+                    accessibilityRole="button"
+                    accessibilityLabel="QR Kod"
+                >
+                    <QrIcon size={18} color={colors.primary} />
+                </Pressable>
+                <Pressable
+                    style={styles.actionBtn}
+                    onPress={() => {
+                        setEditName(item.name);
+                        setEditTarget(item);
+                    }}
+                    accessibilityRole="button"
+                    accessibilityLabel="Düzenle"
+                >
+                    <EditIcon size={18} color={colors.text} />
+                </Pressable>
+                <Pressable
+                    style={[styles.actionBtn, styles.actionBtnDanger]}
+                    onPress={() => setDeleteTarget(item)}
+                    accessibilityRole="button"
+                    accessibilityLabel="Sil"
+                >
+                    <TrashIcon size={18} color="#dc2626" />
+                </Pressable>
+            </View>
+        </View>
     );
 
     return (
@@ -90,9 +153,7 @@ export default function MachineListScreen({ navigation }) {
             <FlatList
                 data={machines}
                 keyExtractor={(item) => item.id}
-                renderItem={(info) => (
-                    <FadeInView delay={Math.min(info.index, 8) * 110}>{renderMachine(info)}</FadeInView>
-                )}
+                renderItem={renderMachine}
                 contentContainerStyle={styles.list}
                 showsVerticalScrollIndicator={false}
                 refreshControl={
@@ -112,16 +173,44 @@ export default function MachineListScreen({ navigation }) {
                 }
             />
             <LoadingOverlay visible={loading} />
+
+            <ConfirmModal
+                visible={!!editTarget}
+                title="Makina Düzenle"
+                confirmLabel="Kaydet"
+                cancelLabel="Vazgeç"
+                loading={editLoading}
+                onConfirm={handleEditConfirm}
+                onCancel={() => setEditTarget(null)}
+            >
+                <TextInput
+                    style={styles.editInput}
+                    value={editName}
+                    onChangeText={setEditName}
+                    placeholder="Makina Adı"
+                    placeholderTextColor={colors.textSecondary}
+                    autoCapitalize="words"
+                    returnKeyType="done"
+                    onSubmitEditing={handleEditConfirm}
+                />
+            </ConfirmModal>
+
+            <ConfirmModal
+                visible={!!deleteTarget}
+                title="Makina Sil"
+                message={deleteTarget ? `"${deleteTarget.name}" adlı makineyi silmek istediğinize emin misiniz?` : ''}
+                confirmLabel="Evet, Sil"
+                cancelLabel="Vazgeç"
+                confirmDanger
+                loading={deleteLoading}
+                onConfirm={handleDeleteConfirm}
+                onCancel={() => setDeleteTarget(null)}
+            />
         </SafeAreaView>
     );
 }
 
 const styles = StyleSheet.create({
-    addButtonRow: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
     safe: {
         flex: 1,
         backgroundColor: colors.background,
@@ -131,6 +220,11 @@ const styles = StyleSheet.create({
         backgroundColor: colors.primary,
         borderRadius: radius.md,
         height: 52,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    addButtonRow: {
+        flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'center',
     },
@@ -150,7 +244,7 @@ const styles = StyleSheet.create({
         borderRadius: radius.md,
         borderWidth: 1,
         borderColor: colors.border,
-        padding: 16,
+        padding: 14,
         marginBottom: 10,
     },
     iconWrap: {
@@ -182,14 +276,34 @@ const styles = StyleSheet.create({
         fontSize: 12,
         color: colors.textSecondary,
     },
-    qrHint: {
-        fontSize: 12,
-        fontWeight: '700',
-        color: colors.primary,
+    actions: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 6,
+    },
+    actionBtn: {
+        width: 36,
+        height: 36,
+        borderRadius: radius.sm,
         borderWidth: 1,
-        borderColor: colors.primary,
-        borderRadius: 6,
-        paddingHorizontal: 8,
-        paddingVertical: 4,
+        borderColor: colors.border,
+        backgroundColor: colors.backgroundSecondary,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    actionBtnDanger: {
+        borderColor: '#fecaca',
+        backgroundColor: '#fff5f5',
+    },
+    editInput: {
+        height: 48,
+        borderWidth: 1.5,
+        borderColor: colors.border,
+        borderRadius: radius.md,
+        paddingHorizontal: 14,
+        fontSize: 15,
+        color: colors.text,
+        backgroundColor: colors.backgroundSecondary,
+        marginBottom: 16,
     },
 });

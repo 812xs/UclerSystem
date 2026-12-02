@@ -14,11 +14,12 @@ import { colors, radius, shadow } from '../theme';
  * @param {{
  *   visible: boolean,
  *   title: string,
- *   message: string,
+ *   message?: string,
  *   confirmLabel?: string,
  *   cancelLabel?: string,
  *   confirmDanger?: boolean,
  *   loading?: boolean,
+ *   children?: React.ReactNode,
  *   onConfirm: () => void,
  *   onCancel: () => void,
  * }} props
@@ -31,6 +32,7 @@ export default function ConfirmModal({
     cancelLabel = 'Vazgeç',
     confirmDanger = false,
     loading = false,
+    children,
     onConfirm,
     onCancel,
 }) {
@@ -45,7 +47,8 @@ export default function ConfirmModal({
             <Pressable style={styles.overlay} onPress={onCancel}>
                 <Pressable style={[styles.dialog, shadow.soft]} onPress={() => {}}>
                     <Text style={styles.title}>{title}</Text>
-                    <Text style={styles.message}>{message}</Text>
+                    {!!message && <Text style={styles.message}>{message}</Text>}
+                    {children}
 
                     <View style={styles.actions}>
                         <Pressable

@@ -2,27 +2,28 @@ import React, { useEffect, useRef } from 'react';
 import { Animated, Easing } from 'react-native';
 
 /**
- * İçeriği yukarıdan aşağıya doğru yavaşça kaydırarak gösterir.
- * Animasyon başlayana kadar içerik tamamen görünmez kalır.
+ * İçeriği fade-in + yukarıdan aşağı animasyonuyla gösterir.
+ * opacity 0 iken layout alanı kaplamaz (pointerEvents none + overflow hidden değil,
+ * ancak translateY aşağıdan başlayarak görünür alana girer).
  */
-export default function FadeInView({ children, delay = 0, style }) {
+export default function FadeInView({ children, delay = 0, duration = 350, style }) {
     const opacity = useRef(new Animated.Value(0)).current;
-    const translateY = useRef(new Animated.Value(-16)).current;
+    const translateY = useRef(new Animated.Value(12)).current;
 
     useEffect(() => {
         const anim = Animated.parallel([
             Animated.timing(opacity, {
                 toValue: 1,
-                duration: 400,
+                duration,
                 delay,
-                easing: Easing.out(Easing.cubic),
+                easing: Easing.out(Easing.quad),
                 useNativeDriver: true,
             }),
             Animated.timing(translateY, {
                 toValue: 0,
-                duration: 400,
+                duration,
                 delay,
-                easing: Easing.out(Easing.cubic),
+                easing: Easing.out(Easing.quad),
                 useNativeDriver: true,
             }),
         ]);

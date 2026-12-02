@@ -61,7 +61,7 @@ export default function LoginScreen({ navigation }) {
                         <FadeInView duration={900}>
                             <View style={styles.header}>
                                 <Image
-                                    source={require('../../../assets/icon.png')}
+                                    source={require('../../../assets/login-icon.png')}
                                     style={styles.logo}
                                     resizeMode="contain"
                                     accessibilityLabel="Üçler Makina"

@@ -1,6 +1,5 @@
 import React, { useCallback, useRef, useState } from 'react';
 import {
-    Animated,
     Pressable,
     RefreshControl,
     ScrollView,
@@ -12,12 +11,11 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 
 import ConfirmModal from '../../components/ConfirmModal';
-import EmptyState from '../../components/EmptyState';
 import LoadingOverlay from '../../components/LoadingOverlay';
 import { showToast } from '../../components/Toast';
 import { getWorkerMachines, getWorkerActiveOperations, completeOperation } from '../../services/workerService';
 import useAuthStore from '../../store/authStore';
-import { colors, motion, radius, shadow, typography } from '../../theme';
+import { colors, radius, shadow, typography } from '../../theme';
 
 const PAGE_SIZE = 3;
 
@@ -34,34 +32,6 @@ function SectionHeader({ title }) {
     return <Text style={styles.sectionTitle}>{title}</Text>;
 }
 
-function AnimatedCard({ children, delay = 0, style }) {
-    const opacity = useRef(new Animated.Value(0)).current;
-    const translateY = useRef(new Animated.Value(18)).current;
-
-    React.useEffect(() => {
-        Animated.parallel([
-            Animated.timing(opacity, {
-                toValue: 1,
-                duration: motion.enter,
-                delay,
-                useNativeDriver: true,
-            }),
-            Animated.timing(translateY, {
-                toValue: 0,
-                duration: motion.enter,
-                delay,
-                useNativeDriver: true,
-            }),
-        ]).start();
-    }, []);
-
-    return (
-        <Animated.View style={[{ opacity, transform: [{ translateY }] }, style]}>
-            {children}
-        </Animated.View>
-    );
-}
-
 export default function WorkerHomeScreen({ navigation }) {
     const user = useAuthStore((s) => s.user);
     const signOut = useAuthStore((s) => s.signOut);
@@ -72,6 +42,7 @@ export default function WorkerHomeScreen({ navigation }) {
     const [machinesExpanded, setMachinesExpanded] = useState(false);
     const [confirmOp, setConfirmOp] = useState(null);
     const [completingId, setCompletingId] = useState(null);
+    const scrollRef = useRef(null);
 
     const loadData = useCallback(async () => {
         const [machinesResult, opsResult] = await Promise.all([
@@ -87,6 +58,7 @@ export default function WorkerHomeScreen({ navigation }) {
 
     useFocusEffect(
         useCallback(() => {
+            scrollRef.current?.scrollTo({ y: 0, animated: false });
             setLoading(true);
             loadData().finally(() => setLoading(false));
         }, [loadData])
@@ -119,6 +91,7 @@ export default function WorkerHomeScreen({ navigation }) {
     return (
         <SafeAreaView style={styles.safe} edges={['top']}>
             <ScrollView
+                ref={scrollRef}
                 style={styles.scroll}
                 contentContainerStyle={styles.content}
                 showsVerticalScrollIndicator={false}
@@ -131,45 +104,41 @@ export default function WorkerHomeScreen({ navigation }) {
                 }
             >
                 {/* Hoşgeldin Kartı */}
-                <AnimatedCard delay={0}>
-                    <View style={[styles.greetingCard, shadow.soft]}>
-                        <View style={styles.greetingLeft}>
-                            <Text style={styles.greetingLabel}>Hoş geldin,</Text>
-                            <Text style={styles.greetingName}>{user.full_name}</Text>
-                        </View>
-                        <Pressable
-                            style={styles.logoutButton}
-                            onPress={signOut}
-                            accessibilityRole="button"
-                            accessibilityLabel="Çıkış Yap"
-                        >
-                            <Text style={styles.logoutText}>Çıkış</Text>
-                        </Pressable>
+                <View style={[styles.greetingCard, shadow.soft]}>
+                    <View style={styles.greetingLeft}>
+                        <Text style={styles.greetingLabel}>Hoş geldin,</Text>
+                        <Text style={styles.greetingName}>{user.full_name}</Text>
                     </View>
-                </AnimatedCard>
+                    <Pressable
+                        style={styles.logoutButton}
+                        onPress={signOut}
+                        accessibilityRole="button"
+                        accessibilityLabel="Çıkış Yap"
+                    >
+                        <Text style={styles.logoutText}>Çıkış</Text>
+                    </Pressable>
+                </View>
 
                 {/* QR Butonları */}
-                <AnimatedCard delay={motion.stagger}>
-                    <View style={styles.actionRow}>
-                        <Pressable
-                            style={[styles.actionButton, styles.actionPrimary]}
-                            onPress={() => navigation.navigate('MachineScan')}
-                            accessibilityRole="button"
-                        >
-                            <Text style={[styles.actionText, { color: colors.white }]}>Makina QR Okut</Text>
-                        </Pressable>
-                        <Pressable
-                            style={[styles.actionButton, styles.actionSecondary]}
-                            onPress={() => navigation.navigate('PartScan')}
-                            accessibilityRole="button"
-                        >
-                            <Text style={[styles.actionText, { color: colors.primary }]}>Parça QR Okut</Text>
-                        </Pressable>
-                    </View>
-                </AnimatedCard>
+                <View style={styles.actionRow}>
+                    <Pressable
+                        style={[styles.actionButton, styles.actionPrimary]}
+                        onPress={() => navigation.navigate('MachineScan')}
+                        accessibilityRole="button"
+                    >
+                        <Text style={[styles.actionText, { color: colors.white }]}>Makina QR Okut</Text>
+                    </Pressable>
+                    <Pressable
+                        style={[styles.actionButton, styles.actionSecondary]}
+                        onPress={() => navigation.navigate('PartScan')}
+                        accessibilityRole="button"
+                    >
+                        <Text style={[styles.actionText, { color: colors.primary }]}>Parça QR Okut</Text>
+                    </Pressable>
+                </View>
 
                 {/* Diğer İşlemler */}
-                <AnimatedCard delay={motion.stagger * 2}>
+                <View>
                     <SectionHeader title="Diğer İşlemler" />
                     <View style={styles.otherRow}>
                         <Pressable
@@ -194,10 +163,10 @@ export default function WorkerHomeScreen({ navigation }) {
                             <Text style={styles.otherButtonText}>Durum Bildir</Text>
                         </Pressable>
                     </View>
-                </AnimatedCard>
+                </View>
 
                 {/* Aktif İşlerim */}
-                <AnimatedCard delay={motion.stagger * 3}>
+                <View>
                     <SectionHeader title="Aktif İşlerim" />
                     {activeOps.length === 0 ? (
                         <View style={styles.emptySection}>
@@ -206,33 +175,31 @@ export default function WorkerHomeScreen({ navigation }) {
                     ) : (
                         activeOps.map((op) => (
                             <View key={op.id} style={[styles.opCard, shadow.soft]}>
-                                <View style={styles.opCardTop}>
-                                    <View style={styles.opCardHeader}>
-                                        <View style={[styles.statusDot, { backgroundColor: op.last_action === 'continue' ? '#d97706' : '#1a7f4b' }]} />
-                                        <Text style={[styles.opStatus, { color: op.last_action === 'continue' ? '#d97706' : '#1a7f4b' }]}>
-                                            {op.last_action === 'continue' ? 'Devam Ediyor' : 'İşleme Alındı'}
-                                        </Text>
-                                        <Text style={styles.opDate}>{formatDate(op.updated_at)}</Text>
-                                    </View>
-                                    <Pressable
-                                        style={[styles.completeIconButton, completingId === op.id && styles.completeIconButtonDisabled]}
-                                        onPress={() => setConfirmOp(op)}
-                                        disabled={completingId === op.id}
-                                        accessibilityRole="button"
-                                        accessibilityLabel={`${op.part_name} işini bitir`}
-                                    >
-                                        <Text style={styles.completeIconText}>🛠</Text>
-                                    </Pressable>
+                                <View style={styles.opCardHeader}>
+                                    <View style={[styles.statusDot, { backgroundColor: op.last_action === 'continue' ? '#d97706' : '#1a7f4b' }]} />
+                                    <Text style={[styles.opStatus, { color: op.last_action === 'continue' ? '#d97706' : '#1a7f4b' }]}>
+                                        {op.last_action === 'continue' ? 'Devam Ediyor' : 'İşleme Alındı'}
+                                    </Text>
+                                    <Text style={styles.opDate}>{formatDate(op.updated_at)}</Text>
                                 </View>
                                 <Text style={styles.opName}>{op.part_name}</Text>
                                 <Text style={styles.opMachine}>{op.machine_name} Makinası</Text>
+                                <Pressable
+                                    style={[styles.completeButton, completingId === op.id && styles.completeButtonDisabled]}
+                                    onPress={() => setConfirmOp(op)}
+                                    disabled={completingId === op.id}
+                                    accessibilityRole="button"
+                                    accessibilityLabel={`${op.part_name} işini bitir`}
+                                >
+                                    <Text style={styles.completeButtonText}>İşi Bitirdim</Text>
+                                </Pressable>
                             </View>
                         ))
                     )}
-                </AnimatedCard>
+                </View>
 
                 {/* Makinalarım */}
-                <AnimatedCard delay={motion.stagger * 4}>
+                <View>
                     <SectionHeader title="Makinalarım" />
                     {machines.length === 0 ? (
                         <View style={styles.emptySection}>
@@ -277,7 +244,7 @@ export default function WorkerHomeScreen({ navigation }) {
                             )}
                         </>
                     )}
-                </AnimatedCard>
+                </View>
             </ScrollView>
             <LoadingOverlay visible={loading} />
 
@@ -391,7 +358,7 @@ const styles = StyleSheet.create({
         justifyContent: 'center',
     },
     otherButtonText: {
-        fontSize: 14,
+        fontSize: 13,
         fontWeight: '600',
         color: colors.text,
     },
@@ -415,30 +382,10 @@ const styles = StyleSheet.create({
         padding: 14,
         marginBottom: 8,
     },
-    opCardTop: {
-        flexDirection: 'row',
-        alignItems: 'flex-start',
-        marginBottom: 6,
-    },
     opCardHeader: {
-        flex: 1,
         flexDirection: 'row',
         alignItems: 'center',
-    },
-    completeIconButton: {
-        width: 32,
-        height: 32,
-        borderRadius: radius.md,
-        backgroundColor: '#dc2626',
-        alignItems: 'center',
-        justifyContent: 'center',
-        marginLeft: 8,
-    },
-    completeIconButtonDisabled: {
-        backgroundColor: colors.border,
-    },
-    completeIconText: {
-        fontSize: 14,
+        marginBottom: 6,
     },
     statusDot: {
         width: 8,
@@ -464,6 +411,22 @@ const styles = StyleSheet.create({
     opMachine: {
         fontSize: 12,
         color: colors.textSecondary,
+        marginBottom: 10,
+    },
+    completeButton: {
+        alignSelf: 'flex-start',
+        paddingVertical: 6,
+        paddingHorizontal: 14,
+        borderRadius: radius.md,
+        backgroundColor: '#dc2626',
+    },
+    completeButtonDisabled: {
+        backgroundColor: colors.border,
+    },
+    completeButtonText: {
+        fontSize: 12,
+        fontWeight: '700',
+        color: '#ffffff',
     },
     machineScroll: {
         overflow: 'hidden',
