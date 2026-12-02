@@ -57,6 +57,16 @@ export default defineConfig({
     build: {
         outDir: 'dist',
         emptyOutDir: true,
+        modulePreload: false,
+        rollupOptions: {
+            output: {
+                format: 'iife',
+                entryFileNames: 'assets/[name]-[hash].js',
+                chunkFileNames: 'assets/[name]-[hash].js',
+                assetFileNames: 'assets/[name]-[hash].[ext]',
+                inlineDynamicImports: true,
+            },
+        },
     },
     base: './',
 });
