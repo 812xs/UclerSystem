@@ -104,7 +104,9 @@ app.whenReady().then(() => {
     });
 
     autoUpdater.on('error', (err) => {
-        win.webContents.send('updater:error', err.message ?? 'Güncelleme hatası.');
+        if (!r) {
+            win.webContents.send('updater:error', err.message ?? 'Güncelleme hatası.');
+        }
     });
 });
 

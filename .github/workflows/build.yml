@@ -132,17 +132,14 @@ jobs:
           CSC_LINK: ''
         run: npm run build
 
-      - name: EXE dosyasını bul ve kopyala
+      - name: EXE ve latest.yml dosyalarını kopyala
         working-directory: app
         shell: bash
         run: |
           EXE=$(find release -name "*.exe" | grep -v "unins" | head -n 1)
-          cp "$EXE" ../UclerMakina-Setup.exe
-
-      - name: latest.yml dosyasını kopyala
-        working-directory: app
-        shell: bash
-        run: |
+          EXE_NAME=$(basename "$EXE")
+          cp "$EXE" "../$EXE_NAME"
+          echo "EXE_NAME=$EXE_NAME" >> $GITHUB_ENV
           if [ -f "release/latest.yml" ]; then
             cp release/latest.yml ../latest.yml
           fi
@@ -151,7 +148,7 @@ jobs:
         with:
           name: UclerMakina-exe
           path: |
-            UclerMakina-Setup.exe
+            ${{ env.EXE_NAME }}
             latest.yml
 
   release:
@@ -182,12 +179,13 @@ jobs:
           TAG="v${{ steps.version.outputs.VERSION }}"
           gh release delete "$TAG" --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag 2>/dev/null || true
 
+          EXE_FILE=$(find out -name "*.exe" | grep -v "unins" | head -n 1)
           EXTRA_FILES=""
           if [ -f "out/latest.yml" ]; then
             EXTRA_FILES="out/latest.yml"
           fi
 
-          gh release create "$TAG" out/UclerMakina.apk out/UclerMakina-Setup.exe $EXTRA_FILES \
+          gh release create "$TAG" out/UclerMakina.apk "$EXE_FILE" $EXTRA_FILES \
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
             --title "Üçler Makina v${{ steps.version.outputs.VERSION }}" \

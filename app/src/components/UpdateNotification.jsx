@@ -50,9 +50,10 @@ export default function UpdateNotification() {
                 setState(STATE.DOWNLOADED);
                 setProgress(100);
             }),
-            window.electronAPI.updater.onError(() => {
-                setState(STATE.ERROR);
-            }),
+            window.electronAPI.updater.onError((msg) => {
+                    if (msg && msg.includes('dev')) return;
+                    setState(STATE.ERROR);
+                }),
         ];
 
         return () => cleanups.forEach((fn) => fn?.());
