@@ -3,14 +3,6 @@ import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../store/authStore';
 import '../styles/sidebar.css';
 
-function NavIcon({ path, viewBox = '0 0 24 24' }) {
-    return (
-        <svg className="sidebar-item-icon" viewBox={viewBox} fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            {path}
-        </svg>
-    );
-}
-
 function LogoutIcon() {
     return (
         <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -94,6 +86,15 @@ const NAV_ITEMS = [
                     </>
                 ),
             },
+            {
+                to: '/yoneticiler',
+                label: 'Yöneticiler',
+                icon: (
+                    <>
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                    </>
+                ),
+            },
         ],
     },
     {
@@ -146,15 +147,6 @@ const NAV_ITEMS = [
                     </>
                 ),
             },
-            {
-                to: '/yoneticiler',
-                label: 'Yöneticiler',
-                icon: (
-                    <>
-                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-                    </>
-                ),
-            },
         ],
     },
 ];
@@ -175,28 +167,35 @@ export default function Sidebar() {
 
     return (
         <aside className="sidebar" aria-label="Ana navigasyon">
+            <div className="sidebar-logo">
+                <img src="./assets/sidebar.png" alt="Üçler Makina" className="sidebar-logo-img" />
+            </div>
+
             <nav className="sidebar-nav">
                 {NAV_ITEMS.map((group, gi) => (
                     <React.Fragment key={group.group}>
                         {gi > 0 && <div className="sidebar-divider" role="separator" />}
-                        <div className="sidebar-section">
-                            {group.items.map((item) => (
-                                <NavLink
-                                    key={item.to}
-                                    to={item.to}
-                                    end={item.to === '/'}
-                                    className={({ isActive }) =>
-                                        `sidebar-item${isActive ? ' active' : ''}`
-                                    }
-                                >
-                                    <span className="sidebar-item-icon" aria-hidden="true">
-                                        <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
-                                            {item.icon}
-                                        </svg>
-                                    </span>
-                                    <span className="sidebar-item-label">{item.label}</span>
-                                </NavLink>
-                            ))}
+                        <div className="sidebar-group">
+                            <div className="sidebar-group-label">{group.group}</div>
+                            <div className="sidebar-section">
+                                {group.items.map((item) => (
+                                    <NavLink
+                                        key={item.to}
+                                        to={item.to}
+                                        end={item.to === '/'}
+                                        className={({ isActive }) =>
+                                            `sidebar-item${isActive ? ' active' : ''}`
+                                        }
+                                    >
+                                        <span className="sidebar-item-icon" aria-hidden="true">
+                                            <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+                                                {item.icon}
+                                            </svg>
+                                        </span>
+                                        <span className="sidebar-item-label">{item.label}</span>
+                                    </NavLink>
+                                ))}
+                            </div>
                         </div>
                     </React.Fragment>
                 ))}

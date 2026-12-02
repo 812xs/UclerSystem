@@ -8,6 +8,7 @@ import { useAuthStore } from './store/authStore';
 import LoginPage from './pages/LoginPage';
 import HomePage from './pages/HomePage';
 import ComingSoonPage from './pages/ComingSoonPage';
+import StatisticsPage from './pages/StatisticsPage';
 import './styles/layout.css';
 
 function ProtectedLayout() {
@@ -19,7 +20,7 @@ function ProtectedLayout() {
                 <main className="main-content">
                     <Routes>
                         <Route path="/" element={<HomePage />} />
-                        <Route path="/istatistikler" element={<ComingSoonPage title="İstatistikler" />} />
+                        <Route path="/istatistikler" element={<StatisticsPage />} />
                         <Route path="/canli-uretim" element={<ComingSoonPage title="Canlı Üretim Takibi" />} />
                         <Route path="/calisanlar" element={<ComingSoonPage title="Çalışan Yönetimi" />} />
                         <Route path="/makinalar" element={<ComingSoonPage title="Makina Yönetimi" />} />

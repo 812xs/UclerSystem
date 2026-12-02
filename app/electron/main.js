@@ -18,7 +18,7 @@ autoUpdater.logger = null;
 function createWindow() {
     const win = new BrowserWindow({
         width: 1280,
-        height: 800,
+        height: 700,
         minWidth: 960,
         minHeight: 600,
         frame: false,
@@ -43,7 +43,6 @@ function createWindow() {
 
     win.once('ready-to-show', () => {
         win.show();
-        win.webContents.openDevTools({ mode: 'detach' });
         if (!isDev) {
             setTimeout(() => {
                 autoUpdater.checkForUpdates().catch(() => {});

@@ -53,6 +53,24 @@ export default defineConfig({
             },
         ]),
         renderer(),
+        {
+            name: 'electron-html-fix',
+            enforce: 'post',
+            transformIndexHtml: {
+                order: 'post',
+                handler(html) {
+                    let result = html;
+                    result = result.replace(/ crossorigin(?:="[^"]*")?/g, '');
+                    result = result.replace(/ type="module"/g, '');
+                    const scriptMatch = result.match(/<script[^>]*src="[^"]*"[^>]*><\/script>/);
+                    if (scriptMatch) {
+                        result = result.replace(scriptMatch[0], '');
+                        result = result.replace('</body>', `  ${scriptMatch[0]}\n</body>`);
+                    }
+                    return result;
+                },
+            },
+        },
     ],
     build: {
         outDir: 'dist',
