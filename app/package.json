@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "concurrently \"vite\" \"electron .\"",
     "build": "vite build && electron-builder",
+    "build:local": "vite build && cross-env CSC_IDENTITY_AUTO_DISCOVERY=false WIN_CSC_LINK= CSC_LINK= electron-builder --publish never",
     "preview": "vite preview"
   },
   "dependencies": {
@@ -20,8 +21,10 @@
   "devDependencies": {
     "@vitejs/plugin-react": "4.5.2",
     "concurrently": "9.1.2",
+    "cross-env": "^7.0.3",
     "electron": "36.4.0",
     "electron-builder": "26.0.12",
+    "sharp": "^0.33.5",
     "vite": "6.3.5",
     "vite-plugin-electron": "0.29.0",
     "vite-plugin-electron-renderer": "0.14.6"
@@ -56,6 +59,7 @@
   "allowScripts": {
     "electron@36.4.0": true,
     "esbuild@0.25.12": true,
-    "electron-winstaller@5.4.0": true
+    "electron-winstaller@5.4.0": true,
+    "sharp@0.33.5": true
   }
 }
