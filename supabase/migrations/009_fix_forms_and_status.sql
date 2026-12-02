@@ -116,6 +116,7 @@ $$;
 -- ============================================================
 -- RPC: admin_completed_operations (düzeltildi — _require_role users döner)
 -- ============================================================
+DROP FUNCTION IF EXISTS admin_completed_operations(TEXT);
 CREATE OR REPLACE FUNCTION admin_completed_operations(p_token TEXT)
 RETURNS JSONB
 LANGUAGE plpgsql
@@ -149,6 +150,7 @@ $$;
 -- ============================================================
 -- RPC: admin_get_forms (düzeltildi + status_reports eklendi)
 -- ============================================================
+DROP FUNCTION IF EXISTS admin_get_forms(TEXT, TEXT);
 CREATE OR REPLACE FUNCTION admin_get_forms(p_token TEXT, p_type TEXT)
 RETURNS JSONB
 LANGUAGE plpgsql
