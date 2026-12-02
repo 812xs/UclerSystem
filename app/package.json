@@ -2,6 +2,7 @@
   "name": "ucler-makina-desktop",
   "version": "1.0.0",
   "description": "Üçler Makina Yönetim Paneli",
+  "author": "Vietra Teknoloji",
   "main": "electron/main.js",
   "scripts": {
     "dev": "concurrently \"vite\" \"electron .\"",
@@ -31,19 +32,15 @@
       "output": "dist-electron"
     },
     "win": {
-      "target": "nsis",
-      "icon": "assets/icon.ico"
+      "target": "nsis"
     },
     "nsis": {
       "oneClick": false,
-      "allowToChangeInstallationDirectory": true,
-      "installerIcon": "assets/icon.ico",
-      "uninstallerIcon": "assets/icon.ico"
+      "allowToChangeInstallationDirectory": true
     },
     "files": [
       "dist/**/*",
-      "electron/**/*",
-      "assets/**/*"
+      "electron/**/*"
     ]
   },
   "allowScripts": {
