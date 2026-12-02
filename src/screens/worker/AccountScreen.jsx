@@ -13,11 +13,19 @@ import { useFocusEffect } from '@react-navigation/native';
 
 import FadeInView from '../../components/FadeInView';
 import LoadingOverlay from '../../components/LoadingOverlay';
+import ConfirmModal from '../../components/ConfirmModal';
 import { showToast } from '../../components/Toast';
-import { getWorkerProfile, changePassword } from '../../services/workerService';
+import {
+    getWorkerProfile,
+    changePassword,
+    getAuthorizedDevices,
+    addAuthorizedDevice,
+    removeAuthorizedDevice,
+} from '../../services/workerService';
 import useAuthStore from '../../store/authStore';
 import appJson from '../../../app.json';
 import { colors, radius, shadow, typography } from '../../theme';
+import TrashIcon from '../../assets/icons/TrashIcon';
 
 function formatDate(dateString) {
     return new Date(dateString).toLocaleDateString('tr-TR', {
@@ -25,6 +33,15 @@ function formatDate(dateString) {
         month: '2-digit',
         year: 'numeric',
     });
+}
+
+function formatDateTime(dateString) {
+    const d = new Date(dateString);
+    return (
+        d.toLocaleDateString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric' }) +
+        ' ' +
+        d.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })
+    );
 }
 
 function AvatarBlock({ name }) {
@@ -43,23 +60,42 @@ function AvatarBlock({ name }) {
 
 export default function AccountScreen() {
     const signOut = useAuthStore((s) => s.signOut);
-    const [profile, setProfile] = useState(null);
+    const profile = useAuthStore((s) => s.user);
+    const [profileData, setProfileData] = useState(null);
     const [loading, setLoading] = useState(true);
     const [currentPassword, setCurrentPassword] = useState('');
     const [newPassword, setNewPassword] = useState('');
     const [changingPassword, setChangingPassword] = useState(false);
 
+    const [devices, setDevices] = useState([]);
+    const [devicesLoading, setDevicesLoading] = useState(false);
+    const [addDeviceToken, setAddDeviceToken] = useState('');
+    const [addDeviceLoading, setAddDeviceLoading] = useState(false);
+    const [deleteTarget, setDeleteTarget] = useState(null);
+    const [deleteLoading, setDeleteLoading] = useState(false);
+
+    const isAdmin = profile?.role === 'admin';
+
     const loadProfile = useCallback(async () => {
         const { data, error } = await getWorkerProfile();
         if (error) showToast(error, 'error');
-        else setProfile(data);
+        else setProfileData(data);
     }, []);
+
+    const loadDevices = useCallback(async () => {
+        if (!isAdmin) return;
+        setDevicesLoading(true);
+        const { data, error } = await getAuthorizedDevices();
+        setDevicesLoading(false);
+        if (error) showToast(error, 'error');
+        else setDevices(data ?? []);
+    }, [isAdmin]);
 
     useFocusEffect(
         useCallback(() => {
             setLoading(true);
-            loadProfile().finally(() => setLoading(false));
-        }, [loadProfile])
+            Promise.all([loadProfile(), loadDevices()]).finally(() => setLoading(false));
+        }, [loadProfile, loadDevices])
     );
 
     const handleChangePassword = async () => {
@@ -83,6 +119,37 @@ export default function AccountScreen() {
         setNewPassword('');
     };
 
+    const handleAddDevice = async () => {
+        if (!addDeviceToken.trim()) {
+            showToast('Cihaz kodu boş olamaz.', 'warning');
+            return;
+        }
+        setAddDeviceLoading(true);
+        const { error } = await addAuthorizedDevice(addDeviceToken.trim());
+        setAddDeviceLoading(false);
+        if (error) {
+            showToast(error, 'error');
+            return;
+        }
+        setAddDeviceToken('');
+        showToast('Cihaz yetkilendirildi.', 'success');
+        loadDevices();
+    };
+
+    const handleDeleteDevice = async () => {
+        setDeleteLoading(true);
+        const { error } = await removeAuthorizedDevice(deleteTarget.id);
+        setDeleteLoading(false);
+        if (error) {
+            showToast(error, 'error');
+            setDeleteTarget(null);
+            return;
+        }
+        setDevices((prev) => prev.filter((d) => d.id !== deleteTarget.id));
+        setDeleteTarget(null);
+        showToast('Cihaz kaldırıldı.', 'success');
+    };
+
     return (
         <SafeAreaView style={styles.safe} edges={['bottom']}>
             <ScrollView
@@ -90,26 +157,91 @@ export default function AccountScreen() {
                 showsVerticalScrollIndicator={false}
                 keyboardShouldPersistTaps="handled"
             >
-                {/* Profil Kartı */}
                 <FadeInView delay={0}>
                     <View style={[styles.card, shadow.soft]}>
-                        <AvatarBlock name={profile?.full_name ?? ''} />
-                        <Text style={styles.profileName}>{profile?.full_name ?? '—'}</Text>
+                        <AvatarBlock name={profileData?.full_name ?? profile?.full_name ?? ''} />
+                        <Text style={styles.profileName}>{profileData?.full_name ?? profile?.full_name ?? '—'}</Text>
                         <Text style={styles.profileRole}>
-                            {profile?.role === 'admin' ? 'Yönetici' : 'Çalışan'}
+                            {(profileData?.role ?? profile?.role) === 'admin' ? 'Yönetici' : 'Çalışan'}
                         </Text>
                         <View style={styles.divider} />
                         <View style={styles.profileMeta}>
                             <Text style={styles.metaLabel}>Kayıt Tarihi</Text>
                             <Text style={styles.metaValue}>
-                                {profile?.created_at ? formatDate(profile.created_at) : '—'}
+                                {profileData?.created_at ? formatDate(profileData.created_at) : '—'}
                             </Text>
                         </View>
                     </View>
                 </FadeInView>
 
-                {/* Şifre Değiştir Kartı */}
-                <FadeInView delay={80}>
+                {isAdmin && (
+                    <FadeInView delay={80}>
+                        <View style={[styles.card, shadow.soft]}>
+                            <Text style={styles.cardTitle}>Yetkilendirilen Cihazlar</Text>
+                            <Text style={styles.cardDesc}>
+                                Masaüstü uygulamasında görüntülenen QR kodu okutarak cihaz ekleyebilirsiniz.
+                            </Text>
+
+                            <View style={styles.addDeviceRow}>
+                                <TextInput
+                                    style={[styles.input, styles.addDeviceInput]}
+                                    value={addDeviceToken}
+                                    onChangeText={setAddDeviceToken}
+                                    placeholder="Cihaz kodu"
+                                    placeholderTextColor={colors.textSecondary}
+                                    autoCapitalize="none"
+                                    returnKeyType="done"
+                                    onSubmitEditing={handleAddDevice}
+                                />
+                                <Pressable
+                                    style={[styles.addDeviceBtn, addDeviceLoading && styles.buttonDisabled]}
+                                    onPress={handleAddDevice}
+                                    disabled={addDeviceLoading}
+                                    accessibilityRole="button"
+                                >
+                                    {addDeviceLoading
+                                        ? <ActivityIndicator color={colors.white} size="small" />
+                                        : <Text style={styles.addDeviceBtnText}>Ekle</Text>
+                                    }
+                                </Pressable>
+                            </View>
+
+                            {devicesLoading ? (
+                                <View style={styles.devicesLoading}>
+                                    <ActivityIndicator color={colors.primary} size="small" />
+                                </View>
+                            ) : devices.length === 0 ? (
+                                <View style={styles.emptyDevices}>
+                                    <Text style={styles.emptyDevicesText}>Henüz yetkilendirilmiş cihaz yok.</Text>
+                                </View>
+                            ) : (
+                                <View style={styles.deviceList}>
+                                    {devices.map((device, index) => (
+                                        <View key={device.id}>
+                                            {index > 0 && <View style={styles.statDivider} />}
+                                            <View style={styles.deviceRow}>
+                                                <View style={styles.deviceInfo}>
+                                                    <Text style={styles.deviceName}>{device.device_name ?? 'Bilinmeyen Cihaz'}</Text>
+                                                    <Text style={styles.deviceDate}>{formatDateTime(device.created_at)}</Text>
+                                                </View>
+                                                <Pressable
+                                                    style={styles.deviceDeleteBtn}
+                                                    onPress={() => setDeleteTarget(device)}
+                                                    accessibilityRole="button"
+                                                    accessibilityLabel="Cihazı kaldır"
+                                                >
+                                                    <TrashIcon size={16} color="#dc2626" />
+                                                </Pressable>
+                                            </View>
+                                        </View>
+                                    ))}
+                                </View>
+                            )}
+                        </View>
+                    </FadeInView>
+                )}
+
+                <FadeInView delay={isAdmin ? 160 : 80}>
                     <View style={[styles.card, shadow.soft]}>
                         <Text style={styles.cardTitle}>Şifre Değiştir</Text>
 
@@ -150,19 +282,18 @@ export default function AccountScreen() {
                     </View>
                 </FadeInView>
 
-                {/* İstatistikler & Bilgi Kartı */}
-                <FadeInView delay={160}>
+                <FadeInView delay={isAdmin ? 240 : 160}>
                     <View style={[styles.card, shadow.soft]}>
                         <Text style={styles.cardTitle}>Uygulama Bilgileri</Text>
 
                         <View style={styles.statRow}>
                             <Text style={styles.statLabel}>Tanımlı Makina Sayısı</Text>
-                            <Text style={styles.statValue}>{profile?.machine_count ?? '—'}</Text>
+                            <Text style={styles.statValue}>{profileData?.machine_count ?? '—'}</Text>
                         </View>
                         <View style={styles.statDivider} />
                         <View style={styles.statRow}>
                             <Text style={styles.statLabel}>İşlenmiş Parça Sayısı</Text>
-                            <Text style={styles.statValue}>{profile?.completed_parts ?? '—'}</Text>
+                            <Text style={styles.statValue}>{profileData?.completed_parts ?? '—'}</Text>
                         </View>
                         <View style={styles.statDivider} />
                         <View style={styles.statRow}>
@@ -177,8 +308,7 @@ export default function AccountScreen() {
                     </View>
                 </FadeInView>
 
-                {/* Çıkış Butonu */}
-                <FadeInView delay={240}>
+                <FadeInView delay={isAdmin ? 320 : 240}>
                     <Pressable
                         style={styles.logoutButton}
                         onPress={signOut}
@@ -189,6 +319,18 @@ export default function AccountScreen() {
                 </FadeInView>
             </ScrollView>
             <LoadingOverlay visible={loading} />
+
+            <ConfirmModal
+                visible={!!deleteTarget}
+                title="Cihazı Kaldır"
+                message={deleteTarget ? `"${deleteTarget.device_name ?? 'Bu cihaz'}" yetkilendirmesini kaldırmak istediğinize emin misiniz?` : ''}
+                confirmLabel="Evet, Kaldır"
+                cancelLabel="Vazgeç"
+                confirmDanger
+                loading={deleteLoading}
+                onConfirm={handleDeleteDevice}
+                onCancel={() => setDeleteTarget(null)}
+            />
         </SafeAreaView>
     );
 }
@@ -263,7 +405,82 @@ const styles = StyleSheet.create({
         fontSize: 15,
         fontWeight: '700',
         color: colors.text,
+        marginBottom: 8,
+    },
+    cardDesc: {
+        fontSize: 12,
+        color: colors.textSecondary,
+        marginBottom: 14,
+        lineHeight: 18,
+    },
+    addDeviceRow: {
+        flexDirection: 'row',
+        gap: 10,
         marginBottom: 16,
+    },
+    addDeviceInput: {
+        flex: 1,
+        marginTop: 0,
+    },
+    addDeviceBtn: {
+        backgroundColor: colors.primary,
+        borderRadius: radius.md,
+        height: 50,
+        paddingHorizontal: 18,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    addDeviceBtnText: {
+        ...typography.button,
+        color: colors.white,
+    },
+    devicesLoading: {
+        paddingVertical: 16,
+        alignItems: 'center',
+    },
+    emptyDevices: {
+        paddingVertical: 12,
+        alignItems: 'center',
+    },
+    emptyDevicesText: {
+        fontSize: 13,
+        color: colors.textSecondary,
+    },
+    deviceList: {
+        borderWidth: 1,
+        borderColor: colors.border,
+        borderRadius: radius.md,
+        overflow: 'hidden',
+    },
+    deviceRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        paddingHorizontal: 14,
+        paddingVertical: 12,
+        backgroundColor: colors.backgroundSecondary,
+    },
+    deviceInfo: {
+        flex: 1,
+    },
+    deviceName: {
+        fontSize: 13,
+        fontWeight: '600',
+        color: colors.text,
+        marginBottom: 2,
+    },
+    deviceDate: {
+        fontSize: 11,
+        color: colors.textSecondary,
+    },
+    deviceDeleteBtn: {
+        width: 32,
+        height: 32,
+        borderRadius: radius.sm,
+        borderWidth: 1,
+        borderColor: '#fecaca',
+        backgroundColor: '#fff5f5',
+        alignItems: 'center',
+        justifyContent: 'center',
     },
     inputLabel: {
         fontSize: 13,

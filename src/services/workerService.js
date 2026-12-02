@@ -1,6 +1,14 @@
 import { rpcAuth } from '../lib/api';
 import { parseQr } from '../utils/qr';
 
+export const getAuthorizedDevices = () => rpcAuth('worker_list_authorized_devices');
+
+export const addAuthorizedDevice = (deviceToken) =>
+    rpcAuth('worker_add_authorized_device', { p_device_token: deviceToken });
+
+export const removeAuthorizedDevice = (deviceId) =>
+    rpcAuth('worker_remove_authorized_device', { p_device_id: deviceId });
+
 export const getWorkerMachines = () => rpcAuth('worker_list_machines');
 
 export const getWorkerActiveOperations = () => rpcAuth('worker_active_operations');
