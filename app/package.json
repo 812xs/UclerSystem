@@ -1,0 +1,54 @@
+{
+  "name": "ucler-makina-desktop",
+  "version": "1.0.0",
+  "description": "Üçler Makina Yönetim Paneli",
+  "main": "electron/main.js",
+  "scripts": {
+    "dev": "concurrently \"vite\" \"electron .\"",
+    "build": "vite build && electron-builder",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "2.49.4",
+    "react": "19.1.0",
+    "react-dom": "19.1.0",
+    "react-router-dom": "7.6.2",
+    "zustand": "5.0.5"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "4.5.2",
+    "concurrently": "9.1.2",
+    "electron": "36.4.0",
+    "electron-builder": "26.0.12",
+    "vite": "6.3.5",
+    "vite-plugin-electron": "0.29.0",
+    "vite-plugin-electron-renderer": "0.14.6"
+  },
+  "build": {
+    "appId": "com.vietra.uclermakina",
+    "productName": "Üçler Makina",
+    "directories": {
+      "output": "dist-electron"
+    },
+    "win": {
+      "target": "nsis",
+      "icon": "assets/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "installerIcon": "assets/icon.ico",
+      "uninstallerIcon": "assets/icon.ico"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "assets/**/*"
+    ]
+  },
+  "allowScripts": {
+    "electron@36.4.0": true,
+    "esbuild@0.25.12": true,
+    "electron-winstaller@5.4.0": true
+  }
+}
