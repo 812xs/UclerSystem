@@ -1,5 +1,5 @@
 import React from 'react';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 import TitleBar from './components/TitleBar';
 import Sidebar from './components/Sidebar';
 import { ToastProvider } from './components/Toast';
@@ -50,12 +50,12 @@ function AuthGuard() {
 export default function App() {
     return (
         <ToastProvider>
-            <BrowserRouter>
+            <HashRouter>
                 <Routes>
                     <Route path="/giris" element={<LoginPage />} />
                     <Route path="/*" element={<AuthGuard />} />
                 </Routes>
-            </BrowserRouter>
+            </HashRouter>
             <UpdateNotification />
         </ToastProvider>
     );

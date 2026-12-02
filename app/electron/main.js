@@ -1,7 +1,7 @@
 import { app, BrowserWindow, ipcMain } from 'electron';
 import { autoUpdater } from 'electron-updater';
 import { fileURLToPath } from 'url';
-import { dirname, join } from 'path';
+import { dirname, join, resolve } from 'path';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -25,7 +25,9 @@ function createWindow() {
         titleBarStyle: 'hidden',
         backgroundColor: '#0f0f0f',
         webPreferences: {
-            preload: join(__dirname, 'preload.js'),
+            preload: isDev
+                ? join(__dirname, 'preload.js')
+                : join(app.getAppPath(), 'dist-electron', 'electron', 'preload.js'),
             contextIsolation: true,
             nodeIntegration: false,
         },
@@ -35,7 +37,8 @@ function createWindow() {
     if (isDev) {
         win.loadURL('http://localhost:5173');
     } else {
-        win.loadFile(join(__dirname, '../../dist/index.html'));
+        const appRoot = app.getAppPath();
+        win.loadFile(join(appRoot, 'dist', 'index.html'));
     }
 
     win.once('ready-to-show', () => {
