@@ -133,15 +133,15 @@ jobs:
         working-directory: app
         shell: bash
         run: |
-          EXE=$(find dist-electron -name "*.exe" | grep -v "unins" | head -n 1)
+          EXE=$(find release -name "*.exe" | grep -v "unins" | head -n 1)
           cp "$EXE" ../UclerMakina-Setup.exe
 
       - name: latest.yml dosyasını kopyala
         working-directory: app
         shell: bash
         run: |
-          if [ -f "dist-electron/latest.yml" ]; then
-            cp dist-electron/latest.yml ../latest.yml
+          if [ -f "release/latest.yml" ]; then
+            cp release/latest.yml ../latest.yml
           fi
 
       - uses: actions/upload-artifact@v4

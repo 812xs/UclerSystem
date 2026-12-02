@@ -15,8 +15,16 @@ export default defineConfig({
                 vite: {
                     build: {
                         outDir: 'dist-electron/electron',
+                        lib: {
+                            entry: 'electron/main.js',
+                            formats: ['cjs'],
+                        },
                         rollupOptions: {
-                            external: ['electron'],
+                            external: ['electron', 'electron-updater'],
+                            output: {
+                                format: 'cjs',
+                                entryFileNames: '[name].js',
+                            },
                         },
                     },
                 },
@@ -29,8 +37,16 @@ export default defineConfig({
                 vite: {
                     build: {
                         outDir: 'dist-electron/electron',
+                        lib: {
+                            entry: 'electron/preload.js',
+                            formats: ['cjs'],
+                        },
                         rollupOptions: {
                             external: ['electron'],
+                            output: {
+                                format: 'cjs',
+                                entryFileNames: '[name].js',
+                            },
                         },
                     },
                 },

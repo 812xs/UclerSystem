@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "Üçler Makina Yönetim Paneli",
   "author": "Vietra Teknoloji",
-  "main": "electron/main.js",
+  "main": "dist-electron/electron/main.js",
   "scripts": {
     "dev": "concurrently \"vite\" \"electron .\"",
     "build": "vite build && electron-builder",
@@ -30,7 +30,7 @@
     "appId": "com.vietra.uclermakina",
     "productName": "Üçler Makina",
     "directories": {
-      "output": "dist-electron"
+      "output": "release"
     },
     "publish": [
       {
@@ -49,7 +49,7 @@
     },
     "files": [
       "dist/**/*",
-      "electron/**/*",
+      "dist-electron/**/*",
       "icon.ico"
     ]
   },
