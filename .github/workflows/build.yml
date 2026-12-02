@@ -96,6 +96,11 @@ jobs:
             echo "VERSION=$(node -p "require('./app.json').expo.version")" >> $GITHUB_OUTPUT
           fi
 
+      - name: ImageMagick ile 256x256 ICO üret
+        shell: bash
+        run: |
+          magick assets/icon.png -resize 256x256 app/icon.ico
+
       - name: Desktop bağımlılıklarını kur
         working-directory: app
         run: npm install
