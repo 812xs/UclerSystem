@@ -188,7 +188,7 @@ export default function WorkerHomeScreen({ navigation }) {
                         </Pressable>
                         <Pressable
                             style={[styles.otherButton, shadow.soft]}
-                            onPress={() => showToast('Durum bildirme yakında aktif olacak.', 'info')}
+                            onPress={() => navigation.navigate('StatusReport')}
                             accessibilityRole="button"
                         >
                             <Text style={styles.otherButtonText}>Durum Bildir</Text>

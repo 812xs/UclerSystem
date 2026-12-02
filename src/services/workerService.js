@@ -46,3 +46,10 @@ export const submitLeaveForm = ({ department, leaveDate, reason }) =>
         p_leave_date: leaveDate,
         p_reason: reason,
     });
+
+export const submitStatusReport = ({ department, reason, description }) =>
+    rpcAuth('worker_submit_status', {
+        p_department: department,
+        p_reason: reason,
+        p_description: description ?? '',
+    });

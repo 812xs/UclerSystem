@@ -12,6 +12,7 @@ import PartScanScreen from '../screens/worker/PartScanScreen';
 import PartOperationScreen from '../screens/worker/PartOperationScreen';
 import OvertimeFormScreen from '../screens/worker/OvertimeFormScreen';
 import LeaveFormScreen from '../screens/worker/LeaveFormScreen';
+import StatusReportScreen from '../screens/worker/StatusReportScreen';
 import AdminPanelScreen from '../screens/admin/AdminPanelScreen';
 import WorkerListScreen from '../screens/admin/WorkerListScreen';
 import MachineListScreen from '../screens/admin/MachineListScreen';
@@ -51,6 +52,7 @@ function HomeStack() {
             <Stack.Screen name="PartOperation" component={PartOperationScreen} options={{ title: 'İşlem' }} />
             <Stack.Screen name="OvertimeForm" component={OvertimeFormScreen} options={{ title: 'Mesai Formu' }} />
             <Stack.Screen name="LeaveForm" component={LeaveFormScreen} options={{ title: 'İzin Formu' }} />
+            <Stack.Screen name="StatusReport" component={StatusReportScreen} options={{ title: 'Durum Bildir' }} />
         </Stack.Navigator>
     );
 }

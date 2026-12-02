@@ -79,7 +79,11 @@ function StatusCard({ item, index }) {
                     <Text style={styles.workerName}>{item.full_name}</Text>
                     <Text style={styles.submittedAt}>{formatDateTime(item.submitted_at)}</Text>
                 </View>
-                <Text style={styles.detail}>{item.message}</Text>
+                <Text style={styles.department}>Bölüm: {item.department}</Text>
+                <Text style={styles.detail}>Sebep: {item.reason}</Text>
+                {item.description ? (
+                    <Text style={styles.detail}>Açıklama: {item.description}</Text>
+                ) : null}
             </View>
         </FadeInView>
     );
