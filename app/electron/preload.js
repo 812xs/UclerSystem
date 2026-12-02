@@ -11,6 +11,11 @@ contextBridge.exposeInMainWorld('electronAPI', {
         return () => ipcRenderer.removeListener('window:maximized', handler);
     },
 
+    device: {
+        getToken: () => ipcRenderer.invoke('device:getToken'),
+        getInfo: () => ipcRenderer.invoke('device:getInfo'),
+    },
+
     updater: {
         checkNow: () => ipcRenderer.invoke('updater:checkNow'),
         download: () => ipcRenderer.send('updater:download'),

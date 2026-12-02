@@ -1,11 +1,9 @@
 import { Linking } from 'react-native';
 import appJson from '../../app.json';
 
-const GITHUB_RELEASES_API = 'https://api.github.com/repos/812xs/UclerSystem/releases/latest';
+const GITHUB_RELEASES_API = 'https://api.github.com/repos/812xs/UclerSystem/releases';
 
 /**
- * Semantic versiyonu karşılaştırır.
- * v1 > v2 ise true döner.
  * @param {string} v1
  * @param {string} v2
  * @returns {boolean}
@@ -25,7 +23,7 @@ function isNewerVersion(v1, v2) {
 }
 
 /**
- * @returns {Promise<{hasUpdate: boolean, latestVersion: string, downloadUrl: string} | null>}
+ * @returns {Promise<{hasUpdate: boolean, latestVersion: string, currentVersion: string, downloadUrl: string} | null>}
  */
 export async function checkForUpdate() {
     const currentVersion = appJson.expo.version;
@@ -43,19 +41,22 @@ export async function checkForUpdate() {
 
         clearTimeout(timeoutId);
 
-        if (!response.ok) {
-            return null;
-        }
+        if (!response.ok) return null;
 
-        const release = await response.json();
-        const latestVersion = release.tag_name;
+        const releases = await response.json();
+        if (!Array.isArray(releases) || releases.length === 0) return null;
 
-        if (!latestVersion || release.draft || release.prerelease) {
-            return null;
-        }
+        const published = releases.filter(
+            (r) => !r.draft && !r.prerelease && r.tag_name
+        );
 
-        const apkAsset = release.assets?.find((asset) => asset.name.endsWith('.apk'));
-        const downloadUrl = apkAsset?.browser_download_url ?? release.html_url;
+        if (published.length === 0) return null;
+
+        const latest = published[0];
+        const latestVersion = latest.tag_name;
+
+        const apkAsset = latest.assets?.find((a) => a.name.endsWith('.apk'));
+        const downloadUrl = apkAsset?.browser_download_url ?? latest.html_url;
         const hasUpdate = isNewerVersion(latestVersion, currentVersion);
 
         return {

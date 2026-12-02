@@ -1,7 +1,9 @@
 import { app, BrowserWindow, ipcMain } from 'electron';
 import { autoUpdater } from 'electron-updater';
 import { fileURLToPath } from 'url';
-import { dirname, join, resolve } from 'path';
+import { dirname, join } from 'path';
+import { networkInterfaces } from 'os';
+import { randomUUID } from 'crypto';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -11,6 +13,23 @@ const isDev = process.env.NODE_ENV === 'development' || !app.isPackaged;
 autoUpdater.autoDownload = false;
 autoUpdater.autoInstallOnAppQuit = true;
 autoUpdater.logger = null;
+
+const DEVICE_UUID = randomUUID();
+
+/**
+ * @returns {string}
+ */
+function getLocalIP() {
+    const nets = networkInterfaces();
+    for (const name of Object.keys(nets)) {
+        for (const net of nets[name]) {
+            if (net.family === 'IPv4' && !net.internal) {
+                return net.address;
+            }
+        }
+    }
+    return '127.0.0.1';
+}
 
 /**
  * @returns {BrowserWindow}
@@ -68,8 +87,19 @@ app.whenReady().then(() => {
     win.on('maximize', () => win.webContents.send('window:maximized', true));
     win.on('unmaximize', () => win.webContents.send('window:maximized', false));
 
+    ipcMain.handle('device:getToken', () => {
+        const ip = getLocalIP();
+        return `DEVICE:Windows:${ip}:${DEVICE_UUID}`;
+    });
+
+    ipcMain.handle('device:getInfo', () => ({
+        platform: 'Windows',
+        ip: getLocalIP(),
+        uuid: DEVICE_UUID,
+    }));
+
     ipcMain.on('updater:download', () => {
-        autoUpdater.downloadUpdate().catch((err) => {
+        autoUpdater.downloadUpdate().catch(() => {
             if (!isDev) {
                 win.webContents.send('updater:error', 'İndirme başlatılamadı.');
             }

@@ -53,7 +53,6 @@ BEGIN
             ), 0)::bigint AS total_seconds
         FROM users u
         LEFT JOIN part_operations o ON o.worker_id = u.id
-        WHERE u.role = 'worker'
         GROUP BY u.id, u.full_name
         ORDER BY total_operations DESC
         LIMIT 10
@@ -88,7 +87,6 @@ BEGIN
             COUNT(f.id) AS form_count
         FROM users u
         LEFT JOIN overtime_forms f ON f.user_id = u.id
-        WHERE u.role = 'worker'
         GROUP BY u.id, u.full_name
         ORDER BY form_count DESC
         LIMIT 10
@@ -103,7 +101,6 @@ BEGIN
             COUNT(f.id) AS form_count
         FROM users u
         LEFT JOIN leave_forms f ON f.user_id = u.id
-        WHERE u.role = 'worker'
         GROUP BY u.id, u.full_name
         ORDER BY form_count DESC
         LIMIT 10
@@ -118,7 +115,6 @@ BEGIN
             COUNT(f.id) AS form_count
         FROM users u
         LEFT JOIN status_reports f ON f.user_id = u.id
-        WHERE u.role = 'worker'
         GROUP BY u.id, u.full_name
         ORDER BY form_count DESC
         LIMIT 10
@@ -136,7 +132,7 @@ END;
 $$;
 
 -- ============================================================
--- Migration 013: admin_delete_admin RPC
+-- Migration 013 (ek): admin_delete_admin RPC
 -- ============================================================
 
 CREATE OR REPLACE FUNCTION admin_delete_admin(p_token TEXT, p_admin_id UUID)

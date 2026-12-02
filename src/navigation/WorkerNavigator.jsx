@@ -13,6 +13,7 @@ import PartOperationScreen from '../screens/worker/PartOperationScreen';
 import OvertimeFormScreen from '../screens/worker/OvertimeFormScreen';
 import LeaveFormScreen from '../screens/worker/LeaveFormScreen';
 import StatusReportScreen from '../screens/worker/StatusReportScreen';
+import DeviceAuthorizeScreen from '../screens/worker/DeviceAuthorizeScreen';
 import AdminPanelScreen from '../screens/admin/AdminPanelScreen';
 import WorkerListScreen from '../screens/admin/WorkerListScreen';
 import MachineListScreen from '../screens/admin/MachineListScreen';
@@ -71,6 +72,15 @@ function AdminStack() {
             <Stack.Screen name="CreateWorker" component={CreateWorkerScreen} options={{ title: 'Çalışan Ekle' }} />
             <Stack.Screen name="CreateMachine" component={CreateMachineScreen} options={{ title: 'Makina Ekle' }} />
             <Stack.Screen name="CreatePart" component={CreatePartScreen} options={{ title: 'Parça Ekle' }} />
+        </Stack.Navigator>
+    );
+}
+
+function AccountStack() {
+    return (
+        <Stack.Navigator screenOptions={stackScreenOptions}>
+            <Stack.Screen name="Account" component={AccountScreen} options={{ title: 'Hesabım' }} />
+            <Stack.Screen name="DeviceAuthorize" component={DeviceAuthorizeScreen} options={{ title: 'Cihaz Yetkilendirme' }} />
         </Stack.Navigator>
     );
 }
@@ -174,8 +184,9 @@ export default function WorkerNavigator({ role }) {
             />
             <Tab.Screen
                 name="Hesabım"
-                component={AccountScreen}
+                component={AccountStack}
                 options={{
+                    headerShown: false,
                     tabBarIcon: ({ color }) => <AccountIcon color={color} size={22} />,
                 }}
             />

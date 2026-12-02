@@ -9,7 +9,7 @@ import {
     ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useFocusEffect } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 
 import FadeInView from '../../components/FadeInView';
 import LoadingOverlay from '../../components/LoadingOverlay';
@@ -19,21 +19,11 @@ import {
     getWorkerProfile,
     changePassword,
     getAuthorizedDevices,
-    addAuthorizedDevice,
     removeAuthorizedDevice,
 } from '../../services/workerService';
 import useAuthStore from '../../store/authStore';
 import appJson from '../../../app.json';
 import { colors, radius, shadow, typography } from '../../theme';
-import TrashIcon from '../../assets/icons/TrashIcon';
-
-function formatDate(dateString) {
-    return new Date(dateString).toLocaleDateString('tr-TR', {
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric',
-    });
-}
 
 function formatDateTime(dateString) {
     const d = new Date(dateString);
@@ -61,6 +51,7 @@ function AvatarBlock({ name }) {
 export default function AccountScreen() {
     const signOut = useAuthStore((s) => s.signOut);
     const profile = useAuthStore((s) => s.user);
+    const navigation = useNavigation();
     const [profileData, setProfileData] = useState(null);
     const [loading, setLoading] = useState(true);
     const [currentPassword, setCurrentPassword] = useState('');
@@ -69,8 +60,6 @@ export default function AccountScreen() {
 
     const [devices, setDevices] = useState([]);
     const [devicesLoading, setDevicesLoading] = useState(false);
-    const [addDeviceToken, setAddDeviceToken] = useState('');
-    const [addDeviceLoading, setAddDeviceLoading] = useState(false);
     const [deleteTarget, setDeleteTarget] = useState(null);
     const [deleteLoading, setDeleteLoading] = useState(false);
 
@@ -88,7 +77,7 @@ export default function AccountScreen() {
         const { data, error } = await getAuthorizedDevices();
         setDevicesLoading(false);
         if (error) showToast(error, 'error');
-        else setDevices(data ?? []);
+        else setDevices(Array.isArray(data) ? data : []);
     }, [isAdmin]);
 
     useFocusEffect(
@@ -117,23 +106,6 @@ export default function AccountScreen() {
         showToast('Şifreniz başarıyla değiştirildi.', 'success');
         setCurrentPassword('');
         setNewPassword('');
-    };
-
-    const handleAddDevice = async () => {
-        if (!addDeviceToken.trim()) {
-            showToast('Cihaz kodu boş olamaz.', 'warning');
-            return;
-        }
-        setAddDeviceLoading(true);
-        const { error } = await addAuthorizedDevice(addDeviceToken.trim());
-        setAddDeviceLoading(false);
-        if (error) {
-            showToast(error, 'error');
-            return;
-        }
-        setAddDeviceToken('');
-        showToast('Cihaz yetkilendirildi.', 'success');
-        loadDevices();
     };
 
     const handleDeleteDevice = async () => {
@@ -168,7 +140,9 @@ export default function AccountScreen() {
                         <View style={styles.profileMeta}>
                             <Text style={styles.metaLabel}>Kayıt Tarihi</Text>
                             <Text style={styles.metaValue}>
-                                {profileData?.created_at ? formatDate(profileData.created_at) : '—'}
+                                {profileData?.created_at
+                                    ? new Date(profileData.created_at).toLocaleDateString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric' })
+                                    : '—'}
                             </Text>
                         </View>
                     </View>
@@ -179,32 +153,16 @@ export default function AccountScreen() {
                         <View style={[styles.card, shadow.soft]}>
                             <Text style={styles.cardTitle}>Yetkilendirilen Cihazlar</Text>
                             <Text style={styles.cardDesc}>
-                                Masaüstü uygulamasında görüntülenen QR kodu okutarak cihaz ekleyebilirsiniz.
+                                Masaüstü uygulamasındaki QR kodu okutarak cihaz yetkilendirebilirsiniz.
                             </Text>
 
-                            <View style={styles.addDeviceRow}>
-                                <TextInput
-                                    style={[styles.input, styles.addDeviceInput]}
-                                    value={addDeviceToken}
-                                    onChangeText={setAddDeviceToken}
-                                    placeholder="Cihaz kodu"
-                                    placeholderTextColor={colors.textSecondary}
-                                    autoCapitalize="none"
-                                    returnKeyType="done"
-                                    onSubmitEditing={handleAddDevice}
-                                />
-                                <Pressable
-                                    style={[styles.addDeviceBtn, addDeviceLoading && styles.buttonDisabled]}
-                                    onPress={handleAddDevice}
-                                    disabled={addDeviceLoading}
-                                    accessibilityRole="button"
-                                >
-                                    {addDeviceLoading
-                                        ? <ActivityIndicator color={colors.white} size="small" />
-                                        : <Text style={styles.addDeviceBtnText}>Ekle</Text>
-                                    }
-                                </Pressable>
-                            </View>
+                            <Pressable
+                                style={styles.authorizeBtn}
+                                onPress={() => navigation.navigate('DeviceAuthorize')}
+                                accessibilityRole="button"
+                            >
+                                <Text style={styles.authorizeBtnText}>Yetkilendirme Yap</Text>
+                            </Pressable>
 
                             {devicesLoading ? (
                                 <View style={styles.devicesLoading}>
@@ -221,8 +179,12 @@ export default function AccountScreen() {
                                             {index > 0 && <View style={styles.statDivider} />}
                                             <View style={styles.deviceRow}>
                                                 <View style={styles.deviceInfo}>
-                                                    <Text style={styles.deviceName}>{device.device_name ?? 'Bilinmeyen Cihaz'}</Text>
-                                                    <Text style={styles.deviceDate}>{formatDateTime(device.created_at)}</Text>
+                                                    <Text style={styles.deviceName}>
+                                                        {device.platform ?? 'Windows'}
+                                                    </Text>
+                                                    <Text style={styles.deviceMeta}>
+                                                        {device.ip_address ?? '—'} · {formatDateTime(device.created_at)}
+                                                    </Text>
                                                 </View>
                                                 <Pressable
                                                     style={styles.deviceDeleteBtn}
@@ -230,7 +192,7 @@ export default function AccountScreen() {
                                                     accessibilityRole="button"
                                                     accessibilityLabel="Cihazı kaldır"
                                                 >
-                                                    <TrashIcon size={16} color="#dc2626" />
+                                                    <Text style={styles.deviceDeleteBtnText}>Çıkış Yap</Text>
                                                 </Pressable>
                                             </View>
                                         </View>
@@ -323,7 +285,7 @@ export default function AccountScreen() {
             <ConfirmModal
                 visible={!!deleteTarget}
                 title="Cihazı Kaldır"
-                message={deleteTarget ? `"${deleteTarget.device_name ?? 'Bu cihaz'}" yetkilendirmesini kaldırmak istediğinize emin misiniz?` : ''}
+                message={deleteTarget ? `"${deleteTarget.platform ?? 'Bu cihaz'}" yetkilendirmesini kaldırmak istediğinize emin misiniz?` : ''}
                 confirmLabel="Evet, Kaldır"
                 cancelLabel="Vazgeç"
                 confirmDanger
@@ -413,24 +375,15 @@ const styles = StyleSheet.create({
         marginBottom: 14,
         lineHeight: 18,
     },
-    addDeviceRow: {
-        flexDirection: 'row',
-        gap: 10,
-        marginBottom: 16,
-    },
-    addDeviceInput: {
-        flex: 1,
-        marginTop: 0,
-    },
-    addDeviceBtn: {
+    authorizeBtn: {
         backgroundColor: colors.primary,
         borderRadius: radius.md,
-        height: 50,
-        paddingHorizontal: 18,
+        height: 48,
         alignItems: 'center',
         justifyContent: 'center',
+        marginBottom: 16,
     },
-    addDeviceBtnText: {
+    authorizeBtnText: {
         ...typography.button,
         color: colors.white,
     },
@@ -468,19 +421,24 @@ const styles = StyleSheet.create({
         color: colors.text,
         marginBottom: 2,
     },
-    deviceDate: {
+    deviceMeta: {
         fontSize: 11,
         color: colors.textSecondary,
     },
     deviceDeleteBtn: {
-        width: 32,
-        height: 32,
         borderRadius: radius.sm,
         borderWidth: 1,
         borderColor: '#fecaca',
         backgroundColor: '#fff5f5',
+        paddingHorizontal: 10,
+        paddingVertical: 6,
         alignItems: 'center',
         justifyContent: 'center',
+    },
+    deviceDeleteBtnText: {
+        fontSize: 12,
+        fontWeight: '600',
+        color: '#dc2626',
     },
     inputLabel: {
         fontSize: 13,
