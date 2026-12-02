@@ -13,6 +13,7 @@ import MachinesPage from './pages/MachinesPage';
 import PartsPage from './pages/PartsPage';
 import AdminsPage from './pages/AdminsPage';
 import CompletedOperationsPage from './pages/CompletedOperationsPage';
+import FormsPage from './pages/FormsPage';
 import ComingSoonPage from './pages/ComingSoonPage';
 import './styles/layout.css';
 
@@ -31,9 +32,9 @@ function ProtectedLayout() {
                         <Route path="/makinalar" element={<MachinesPage />} />
                         <Route path="/parcalar" element={<PartsPage />} />
                         <Route path="/yoneticiler" element={<AdminsPage />} />
-                        <Route path="/mesai-bildirimleri" element={<ComingSoonPage title="Mesai Bildirimleri" />} />
-                        <Route path="/izin-bildirimleri" element={<ComingSoonPage title="İzin Bildirimleri" />} />
-                        <Route path="/durum-bildirimleri" element={<ComingSoonPage title="Durum Bildirimleri" />} />
+                        <Route path="/mesai-bildirimleri" element={<FormsPage type="overtime" />} />
+                        <Route path="/izin-bildirimleri" element={<FormsPage type="leave" />} />
+                        <Route path="/durum-bildirimleri" element={<FormsPage type="status" />} />
                         <Route path="/gecmis-uretimler" element={<CompletedOperationsPage />} />
                         <Route path="*" element={<Navigate to="/" replace />} />
                     </Routes>
