@@ -1,6 +1,6 @@
 {
   "name": "ucler-makina-desktop",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "Üçler Makina Yönetim Paneli",
   "author": "Vietra Teknoloji",
   "main": "dist-electron/electron/main.js",

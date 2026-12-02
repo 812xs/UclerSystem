@@ -10,6 +10,7 @@ const isDev = process.env.NODE_ENV === 'development' || !app.isPackaged;
 
 autoUpdater.autoDownload = false;
 autoUpdater.autoInstallOnAppQuit = true;
+autoUpdater.logger = null;
 
 /**
  * @returns {BrowserWindow}
@@ -40,7 +41,9 @@ function createWindow() {
     win.once('ready-to-show', () => {
         win.show();
         if (!isDev) {
-            autoUpdater.checkForUpdates().catch(() => {});
+            setTimeout(() => {
+                autoUpdater.checkForUpdates().catch(() => {});
+            }, 3000);
         }
     });
 
@@ -63,7 +66,11 @@ app.whenReady().then(() => {
     win.on('unmaximize', () => win.webContents.send('window:maximized', false));
 
     ipcMain.on('updater:download', () => {
-        autoUpdater.downloadUpdate().catch(() => {});
+        autoUpdater.downloadUpdate().catch((err) => {
+            if (!isDev) {
+                win.webContents.send('updater:error', 'İndirme başlatılamadı.');
+            }
+        });
     });
 
     ipcMain.on('updater:install', () => {
@@ -104,8 +111,8 @@ app.whenReady().then(() => {
     });
 
     autoUpdater.on('error', (err) => {
-        if (!r) {
-            win.webContents.send('updater:error', err.message ?? 'Güncelleme hatası.');
+        if (!isDev) {
+            win.webContents.send('updater:error', 'Güncelleme sırasında bir hata oluştu.');
         }
     });
 });

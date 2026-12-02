@@ -3,10 +3,14 @@ name: Build APK & EXE
 on:
   workflow_dispatch:
     inputs:
-      version:
-        description: 'Sürüm numarası (örn: 1.0.1)'
-        required: true
-        default: '1.0.0'
+      android_version:
+        description: 'Android sürüm numarası (örn: 5.0.0)'
+        required: false
+        default: ''
+      desktop_version:
+        description: 'Desktop sürüm numarası (örn: 2.0.0)'
+        required: false
+        default: ''
   push:
     branches: [main]
 
@@ -29,11 +33,11 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      - name: Sürüm numarasını belirle
+      - name: Android sürüm numarasını belirle
         id: version
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            echo "VERSION=${{ github.event.inputs.version }}" >> $GITHUB_OUTPUT
+          if [ -n "${{ github.event.inputs.android_version }}" ]; then
+            echo "VERSION=${{ github.event.inputs.android_version }}" >> $GITHUB_OUTPUT
           else
             echo "VERSION=$(node -p "require('./app.json').expo.version")" >> $GITHUB_OUTPUT
           fi
@@ -86,20 +90,15 @@ jobs:
         with:
           node-version: 20
 
-      - name: Sürüm numarasını belirle
+      - name: Desktop sürüm numarasını belirle
         id: version
         shell: bash
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            echo "VERSION=${{ github.event.inputs.version }}" >> $GITHUB_OUTPUT
+          if [ -n "${{ github.event.inputs.desktop_version }}" ]; then
+            echo "VERSION=${{ github.event.inputs.desktop_version }}" >> $GITHUB_OUTPUT
           else
-            echo "VERSION=$(node -p "require('./app.json').expo.version")" >> $GITHUB_OUTPUT
+            echo "VERSION=$(node -p "require('./app/package.json').version")" >> $GITHUB_OUTPUT
           fi
-
-      - name: ImageMagick ile 256x256 ICO üret
-        shell: bash
-        run: |
-          magick assets/icon.png -resize 256x256 app/icon.ico
 
       - name: Desktop bağımlılıklarını kur
         working-directory: app
@@ -123,7 +122,12 @@ jobs:
             fs.writeFileSync('package.json', JSON.stringify(pkg, null, 2));
           "
 
-      - name: EXE derle ve yayınla
+      - name: ImageMagick ile 256x256 ICO üret
+        shell: bash
+        run: |
+          magick assets/icon.png -resize 256x256 app/icon.ico
+
+      - name: EXE derle
         working-directory: app
         env:
           GH_TOKEN: ${{ github.token }}
@@ -132,13 +136,16 @@ jobs:
           CSC_LINK: ''
         run: npm run build
 
-      - name: EXE ve latest.yml dosyalarını kopyala
+      - name: Setup EXE ve latest.yml dosyalarını kopyala
         working-directory: app
         shell: bash
         run: |
-          EXE=$(find release -name "*.exe" | grep -v "unins" | head -n 1)
-          EXE_NAME=$(basename "$EXE")
-          cp "$EXE" "../$EXE_NAME"
+          SETUP_EXE=$(find release -maxdepth 1 -name "*Setup*.exe" | head -n 1)
+          if [ -z "$SETUP_EXE" ]; then
+            SETUP_EXE=$(find release -maxdepth 1 -name "*.exe" | grep -v "unins" | head -n 1)
+          fi
+          EXE_NAME=$(basename "$SETUP_EXE")
+          cp "$SETUP_EXE" "../$EXE_NAME"
           echo "EXE_NAME=$EXE_NAME" >> $GITHUB_ENV
           if [ -f "release/latest.yml" ]; then
             cp release/latest.yml ../latest.yml
@@ -158,13 +165,22 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Sürüm numarasını belirle
-        id: version
+      - name: Android sürüm numarasını belirle
+        id: android_version
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            echo "VERSION=${{ github.event.inputs.version }}" >> $GITHUB_OUTPUT
+          if [ -n "${{ github.event.inputs.android_version }}" ]; then
+            echo "VERSION=${{ github.event.inputs.android_version }}" >> $GITHUB_OUTPUT
           else
             echo "VERSION=$(node -p "require('./app.json').expo.version")" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Desktop sürüm numarasını belirle
+        id: desktop_version
+        run: |
+          if [ -n "${{ github.event.inputs.desktop_version }}" ]; then
+            echo "VERSION=${{ github.event.inputs.desktop_version }}" >> $GITHUB_OUTPUT
+          else
+            echo "VERSION=$(node -p "require('./app/package.json').version")" >> $GITHUB_OUTPUT
           fi
 
       - uses: actions/download-artifact@v4
@@ -176,17 +192,28 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="v${{ steps.version.outputs.VERSION }}"
-          gh release delete "$TAG" --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag 2>/dev/null || true
+          ANDROID_TAG="apk-v${{ steps.android_version.outputs.VERSION }}"
+          DESKTOP_TAG="desktop-v${{ steps.desktop_version.outputs.VERSION }}"
 
-          EXE_FILE=$(find out -name "*.exe" | grep -v "unins" | head -n 1)
-          EXTRA_FILES=""
-          if [ -f "out/latest.yml" ]; then
-            EXTRA_FILES="out/latest.yml"
+          EXE_FILE=$(find out -maxdepth 1 -name "*Setup*.exe" | head -n 1)
+          if [ -z "$EXE_FILE" ]; then
+            EXE_FILE=$(find out -maxdepth 1 -name "*.exe" | grep -v "unins" | head -n 1)
           fi
 
-          gh release create "$TAG" out/UclerMakina.apk "$EXE_FILE" $EXTRA_FILES \
+          gh release delete "$ANDROID_TAG" --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag 2>/dev/null || true
+          gh release create "$ANDROID_TAG" out/UclerMakina.apk \
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
-            --title "Üçler Makina v${{ steps.version.outputs.VERSION }}" \
-            --notes "Android APK + Windows EXE — Sürüm ${{ steps.version.outputs.VERSION }}"
+            --title "Üçler Makina Android v${{ steps.android_version.outputs.VERSION }}" \
+            --notes "Android APK — Sürüm ${{ steps.android_version.outputs.VERSION }}"
+
+          gh release delete "$DESKTOP_TAG" --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag 2>/dev/null || true
+          LATEST_YML=""
+          if [ -f "out/latest.yml" ]; then
+            LATEST_YML="out/latest.yml"
+          fi
+          gh release create "$DESKTOP_TAG" "$EXE_FILE" $LATEST_YML \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "Üçler Makina Desktop v${{ steps.desktop_version.outputs.VERSION }}" \
+            --notes "Windows EXE — Sürüm ${{ steps.desktop_version.outputs.VERSION }}"
