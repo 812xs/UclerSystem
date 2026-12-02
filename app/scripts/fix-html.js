@@ -7,11 +7,14 @@ const htmlPath = join(__dirname, '../dist/index.html');
 
 let html = readFileSync(htmlPath, 'utf8');
 
-html = html.replace(/<script([^>]*?) type="module"([^>]*?) crossorigin([^>]*)>/g, '<script$1$2$3>');
-html = html.replace(/<script([^>]*?) crossorigin([^>]*?) type="module"([^>]*)>/g, '<script$1$2$3>');
-html = html.replace(/<link([^>]*?) crossorigin([^>]*)>/g, '<link$1$2>');
 html = html.replace(/ crossorigin/g, '');
-html = html.replace(/type="module"/g, '');
+html = html.replace(/ type="module"/g, '');
+
+const scriptMatch = html.match(/<script[^>]*src="[^"]*"[^>]*><\/script>/);
+if (scriptMatch) {
+    html = html.replace(scriptMatch[0], '');
+    html = html.replace('</body>', `  ${scriptMatch[0]}\n</body>`);
+}
 
 writeFileSync(htmlPath, html, 'utf8');
-console.log('dist/index.html duzeltildi: crossorigin ve type=module kaldirildi');
+console.log('dist/index.html duzeltildi: script body sonuna tasindi, crossorigin ve type=module kaldirildi');

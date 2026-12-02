@@ -40,6 +40,7 @@ function createWindow() {
 
     win.once('ready-to-show', () => {
         win.show();
+        win.webContents.openDevTools({ mode: 'detach' });
         if (!isDev) {
             setTimeout(() => {
                 autoUpdater.checkForUpdates().catch(() => {});
