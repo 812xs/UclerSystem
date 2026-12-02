@@ -26,7 +26,10 @@ BEGIN
             m.name,
             COUNT(o.id) AS total_operations,
             COALESCE(SUM(
-                EXTRACT(EPOCH FROM (COALESCE(o.completed_at, NOW()) - o.started_at))
+                EXTRACT(EPOCH FROM (
+                    CASE WHEN o.status = 'completed' THEN o.updated_at ELSE NOW() END
+                    - o.started_at
+                ))
             ), 0)::bigint AS total_seconds
         FROM machines m
         LEFT JOIN part_operations o ON o.machine_id = m.id
@@ -41,7 +44,10 @@ BEGIN
             u.full_name,
             COUNT(o.id) AS total_operations,
             COALESCE(SUM(
-                EXTRACT(EPOCH FROM (COALESCE(o.completed_at, NOW()) - o.started_at))
+                EXTRACT(EPOCH FROM (
+                    CASE WHEN o.status = 'completed' THEN o.updated_at ELSE NOW() END
+                    - o.started_at
+                ))
             ), 0)::bigint AS total_seconds
         FROM users u
         LEFT JOIN part_operations o ON o.worker_id = u.id
@@ -92,14 +98,18 @@ BEGIN
         jsonb_build_object(
             'part_name',      p.name,
             'drawing_number', p.drawing_number,
-            'total_seconds',  EXTRACT(EPOCH FROM (COALESCE(o.completed_at, NOW()) - o.started_at))::bigint
+            'total_seconds',  EXTRACT(EPOCH FROM (
+                (CASE WHEN o.status = 'completed' THEN o.updated_at ELSE NOW() END) - o.started_at
+            ))::bigint
         ),
         '{}'::jsonb
     )
     INTO v_longest_part
     FROM part_operations o
     JOIN parts p ON p.id = o.part_id
-    ORDER BY (COALESCE(o.completed_at, NOW()) - o.started_at) DESC
+    ORDER BY (
+        (CASE WHEN o.status = 'completed' THEN o.updated_at ELSE NOW() END) - o.started_at
+    ) DESC
     LIMIT 1;
 
     RETURN jsonb_build_object(

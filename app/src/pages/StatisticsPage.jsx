@@ -106,6 +106,8 @@ export default function StatisticsPage() {
         getStatistics().then(({ data, error: err }) => {
             if (err) {
                 setError(err);
+            } else if (!data) {
+                setError('Sunucudan boş yanıt alındı.');
             } else {
                 setStats(data);
             }
@@ -125,7 +127,7 @@ export default function StatisticsPage() {
     if (error) {
         return (
             <div className="stat-error" role="alert">
-                <p>İstatistikler yüklenemedi.</p>
+                <p>İstatistikler yüklenemedi: {error}</p>
             </div>
         );
     }

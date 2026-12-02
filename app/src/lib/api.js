@@ -2,11 +2,12 @@ import { supabase } from './supabase';
 import { useAuthStore } from '../store/authStore';
 
 function friendlyError(error) {
-    const message = error?.message || '';
+    const message = error?.message || error?.details || error?.hint || JSON.stringify(error) || '';
     if (message.startsWith('UCLER:')) return message.slice(6).trim();
     if (/fetch|network|timeout/i.test(message)) {
         return 'Sunucuya bağlanılamadı. İnternet bağlantınızı kontrol edin.';
     }
+    if (message) return message;
     return 'Beklenmeyen bir hata oluştu.';
 }
 
