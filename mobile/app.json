@@ -2,7 +2,7 @@
   "expo": {
     "name": "Üçler Makina",
     "slug": "ucler-qr",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "backgroundColor": "#F5F9FF",
@@ -18,7 +18,7 @@
     ],
     "ios": {
       "bundleIdentifier": "com.uclermakina.uclerqr",
-      "buildNumber": "10001",
+      "buildNumber": "10002",
       "supportsTablet": false,
       "infoPlist": {
         "NSCameraUsageDescription": "QR kod okutmak için kamera erişimine ihtiyaç var.",
@@ -27,7 +27,7 @@
     },
     "android": {
       "package": "com.uclermakina.uclerqr",
-      "versionCode": 10001,
+      "versionCode": 10002,
       "backgroundColor": "#F5F9FF",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
