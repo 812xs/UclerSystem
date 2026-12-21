@@ -1,0 +1,11 @@
+node_modules/
+dist/
+release/
+.expo/
+.env
+*.apk
+*.aab
+*.ipa
+*.jks
+*.keystore
+supabase/.dburl

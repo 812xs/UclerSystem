@@ -1,0 +1,159 @@
+name: Derle ve Yayınla
+
+# Her main'e push'ta: sürüm otomatik belirlenir (ilk yayın 0.0.8, sonrası patch artar),
+# Android APK + Windows kurulum EXE derlenir ve GitHub Release olarak yayınlanır.
+# El ile çalıştırırken bump: auto | patch | minor | major | x.y.z
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', 'supabase/**']
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: 'Sürüm artışı (auto, patch, minor, major veya 0.1.0 gibi)'
+        required: false
+        default: 'auto'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  version:
+    name: Sürümü belirle
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.next.outputs.version }}
+      sha: ${{ steps.commit.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: Sonraki sürüm
+        id: next
+        run: node scripts/next-version.mjs "${{ github.event.inputs.bump || 'auto' }}"
+      - name: Sürümü dosyalara işle ve commit'le
+        id: commit
+        run: |
+          node scripts/set-version.mjs "${{ steps.next.outputs.version }}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add version.json mobile/app.json mobile/package.json desktop/package.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: sürüm v${{ steps.next.outputs.version }} [skip ci]"
+            git push
+          fi
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+  android:
+    name: Android APK
+    needs: version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: '${{ needs.version.outputs.sha }}' }
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+
+      - name: Bağımlılıklar
+        working-directory: mobile
+        run: npm install
+
+      - name: .env
+        working-directory: mobile
+        run: |
+          echo "EXPO_PUBLIC_SUPABASE_URL=${{ secrets.SUPABASE_URL }}" >> .env
+          echo "EXPO_PUBLIC_SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }}" >> .env
+
+      - name: Native proje
+        working-directory: mobile
+        run: npx expo prebuild --platform android --no-install
+
+      - name: Anahtar deposu (sabit imza)
+        working-directory: mobile
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+            echo "ANDROID_KEYSTORE_PASSWORD=${{ secrets.ANDROID_KEYSTORE_PASSWORD }}" >> "$GITHUB_ENV"
+            echo "ANDROID_KEY_ALIAS=${{ secrets.ANDROID_KEY_ALIAS }}" >> "$GITHUB_ENV"
+            echo "ANDROID_KEY_PASSWORD=${{ secrets.ANDROID_KEY_PASSWORD }}" >> "$GITHUB_ENV"
+          fi
+          node ../scripts/android-signing.mjs android/app/build.gradle
+
+      - name: APK derle
+        working-directory: mobile/android
+        run: ./gradlew assembleRelease --no-daemon
+
+      - name: APK adı
+        run: cp mobile/android/app/build/outputs/apk/release/app-release.apk "UclerQR-v${{ needs.version.outputs.version }}.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: UclerQR-v${{ needs.version.outputs.version }}.apk
+
+  desktop:
+    name: Windows EXE
+    needs: version
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: '${{ needs.version.outputs.sha }}' }
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+
+      - name: Bağımlılıklar
+        working-directory: desktop
+        run: npm install
+
+      - name: .env
+        working-directory: desktop
+        shell: bash
+        run: |
+          echo "VITE_SUPABASE_URL=${{ secrets.SUPABASE_URL }}" >> .env
+          echo "VITE_SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }}" >> .env
+
+      - name: Derle
+        working-directory: desktop
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: |
+          npx vite build
+          npx electron-builder --publish never
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop
+          path: |
+            desktop/release/UclerQR-Setup-*.exe
+            desktop/release/UclerQR-Setup-*.exe.blockmap
+            desktop/release/latest.yml
+
+  release:
+    name: GitHub Release
+    needs: [version, android, desktop]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - name: Yayınla
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VER="${{ needs.version.outputs.version }}"
+          gh release create "v$VER" out/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "${{ needs.version.outputs.sha }}" \
+            --title "Üçler QR v$VER" \
+            --generate-notes
