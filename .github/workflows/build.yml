@@ -100,7 +100,14 @@ jobs:
 
       - name: APK derle
         working-directory: mobile/android
-        run: ./gradlew assembleRelease --no-daemon
+        run: |
+          # Maven Central geçici 429 (Too Many Requests) verebilir: 4 kez dene.
+          for i in 1 2 3 4; do
+            ./gradlew assembleRelease --no-daemon && exit 0
+            echo "Derleme başarısız (deneme $i/4), 45 sn sonra tekrar denenecek..."
+            sleep 45
+          done
+          exit 1
 
       - name: APK adı ve imza doğrulaması
         run: |
