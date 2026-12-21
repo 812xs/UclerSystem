@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
     ActivityIndicator, Animated, KeyboardAvoidingView, Modal, Platform, Pressable, RefreshControl,
     ScrollView, StyleSheet, Text, TextInput, View,
@@ -6,6 +6,19 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, font, radius, shadow, space } from '../theme';
 import Icon from './Icon';
+
+/** Yavaş ve yumuşak giriş animasyonu (solma + hafif yukarı kayma). */
+export function FadeIn({ children, delay = 0, duration = 600, distance = 14, style }) {
+    const v = useRef(new Animated.Value(0)).current;
+    useEffect(() => {
+        Animated.timing(v, { toValue: 1, duration, delay, useNativeDriver: true }).start();
+    }, [v, duration, delay]);
+    return (
+        <Animated.View style={[{ opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [distance, 0] }) }] }, style]}>
+            {children}
+        </Animated.View>
+    );
+}
 
 /** Kaydırılabilir ekran iskeleti: klavye, yenileme, güvenli alan. */
 export function Screen({ children, refreshing, onRefresh, scroll = true, padded = true, style, contentStyle }) {
@@ -24,7 +37,7 @@ export function Screen({ children, refreshing, onRefresh, scroll = true, padded 
     );
     return (
         <KeyboardAvoidingView style={[styles.screen, style]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-            {body}
+            <FadeIn style={styles.flex}>{body}</FadeIn>
         </KeyboardAvoidingView>
     );
 }
@@ -98,6 +111,10 @@ export function Field({ label, error, icon, secure, right, style, inputStyle, ..
             <View style={[styles.inputWrap, focus && styles.inputFocus, !!error && styles.inputError, props.editable === false && { backgroundColor: colors.background }]}>
                 {icon ? <Icon name={icon} size={18} color={focus ? colors.primary : colors.textSecondary} /> : null}
                 <TextInput
+                    autoComplete="off"
+                    autoCorrect={false}
+                    importantForAutofill="no"
+                    textContentType={secure ? 'password' : 'none'}
                     {...props}
                     secureTextEntry={secure && hidden}
                     onFocus={(e) => { setFocus(true); props.onFocus?.(e); }}

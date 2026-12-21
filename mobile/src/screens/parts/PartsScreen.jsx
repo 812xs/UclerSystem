@@ -20,7 +20,9 @@ export default function PartsScreen({ navigation, route }) {
 
     // Ana Sayfa "Parça Okut" kısayolu
     const autoScan = route.params?.autoScan;
-    useEffect(() => { if (autoScan) setScanning(true); }, [autoScan]);
+    useEffect(() => {
+        if (autoScan) { setScanning(true); navigation.setParams({ autoScan: undefined }); } // tek seferlik: sayfaya dönünce tekrar açılmasın
+    }, [autoScan]); // eslint-disable-line react-hooks/exhaustive-deps
 
     const onScan = async (text) => {
         const { data: res, error: err } = await scanPart(text);

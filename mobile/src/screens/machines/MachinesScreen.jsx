@@ -7,12 +7,14 @@ import { useLoad } from '../../hooks';
 import { addMachineByQr, getMyMachines, removeMachine } from '../../services/api';
 import { colors, font } from '../../theme';
 
-export default function MachinesScreen({ route }) {
+export default function MachinesScreen({ route, navigation }) {
     const loader = useCallback(() => getMyMachines(), []);
     const { data, error, loading, refreshing, refresh, reload } = useLoad(loader, []);
     const [scanning, setScanning] = useState(false);
     const autoScan = route?.params?.autoScan;
-    useEffect(() => { if (autoScan) setScanning(true); }, [autoScan]);
+    useEffect(() => {
+        if (autoScan) { setScanning(true); navigation.setParams({ autoScan: undefined }); } // tek seferlik
+    }, [autoScan]); // eslint-disable-line react-hooks/exhaustive-deps
     const [removing, setRemoving] = useState(null);
     const [busy, setBusy] = useState(false);
 

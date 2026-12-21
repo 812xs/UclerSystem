@@ -1,18 +1,13 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { Text, View } from 'react-native';
 import { Button, Card, ErrorBanner, Field, IconBadge, Screen } from '../../components/ui';
-import { getMe } from '../../services/api';
 import useAuthStore from '../../store/authStore';
 import { font, space } from '../../theme';
 
 /** Üç formun ortak iskeleti: başlık, otomatik Çalışan Adı, Bölüm alanı, gönder düğmesi. */
 export function useDepartment() {
+    // Otomatik doldurma kapalı: her form boş açılır.
     const [department, setDepartment] = useState('');
-    useEffect(() => {
-        let alive = true;
-        getMe().then(({ data }) => { if (alive && data?.last_department) setDepartment((d) => d || data.last_department); });
-        return () => { alive = false; };
-    }, []);
     return [department, setDepartment];
 }
 
