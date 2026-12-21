@@ -102,8 +102,11 @@ jobs:
         working-directory: mobile/android
         run: ./gradlew assembleRelease --no-daemon
 
-      - name: APK adı
-        run: cp mobile/android/app/build/outputs/apk/release/app-release.apk "UclerQR-v${{ needs.version.outputs.version }}.apk"
+      - name: APK adı ve imza doğrulaması
+        run: |
+          cp mobile/android/app/build/outputs/apk/release/app-release.apk "UclerQR-v${{ needs.version.outputs.version }}.apk"
+          APKSIGNER=$(ls $ANDROID_HOME/build-tools/*/apksigner | sort | tail -n 1)
+          "$APKSIGNER" verify --verbose "UclerQR-v${{ needs.version.outputs.version }}.apk"
 
       - uses: actions/upload-artifact@v4
         with:

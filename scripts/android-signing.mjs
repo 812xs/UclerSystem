@@ -1,14 +1,13 @@
 // "expo prebuild" sonrası android/app/build.gradle dosyasına release imzası ekler.
 // Anahtar deposu bilgileri ortam değişkenlerinden okunur:
 //   ANDROID_KEYSTORE_PATH, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
-// Bilgiler yoksa debug imzası kalır (uyarı verilir): her derlemede farklı imza olacağı için
-// kullanıcılar yeni APK'yı eskisinin üzerine kuramaz. Sabit bir anahtar deposu kullanın.
+// Bilgiler yoksa şablondaki sabit anahtarla imzalanır (her derlemede aynı imza, güncelleme çalışır).
 import fs from 'node:fs';
 
 const file = process.argv[2] || 'android/app/build.gradle';
 let g = fs.readFileSync(file, 'utf8');
 if (!process.env.ANDROID_KEYSTORE_PATH) {
-  console.warn('UYARI: ANDROID_KEYSTORE_* tanımlı değil; APK debug anahtarıyla imzalanacak (güncelleme üzerine kurulumu çalışmaz).');
+  console.log('Özel anahtar yok; APK şablondaki sabit anahtarla imzalanacak.');
   process.exit(0);
 }
 if (g.includes('signingConfigs.release')) { console.log('İmza zaten ekli.'); process.exit(0); }
