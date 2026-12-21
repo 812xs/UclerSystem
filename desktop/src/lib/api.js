@@ -19,7 +19,7 @@ export function friendlyError(error) {
   const m = error?.message || '';
   if (m.startsWith('UCLER:')) return m.slice(6);
   if (/fetch|network|timeout|Failed to/i.test(m)) return 'Sunucuya bağlanılamadı. İnternet bağlantınızı kontrol edin.';
-  return 'Beklenmeyen bir hata oluştu.';
+  return m ? `Sunucu hatası: ${m}` : 'Beklenmeyen bir hata oluştu.';
 }
 
 /** Oturumsuz RPC (giriş). */

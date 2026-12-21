@@ -10,7 +10,7 @@ export function friendlyError(error) {
     if (/fetch|network|timeout|failed/i.test(message)) {
         return 'Sunucuya bağlanılamadı. İnternet bağlantınızı kontrol edin.';
     }
-    return 'Beklenmeyen bir hata oluştu.';
+    return message ? `Sunucu hatası: ${message}` : 'Beklenmeyen bir hata oluştu.';
 }
 
 const NOT_CONFIGURED = 'Uygulama yapılandırılmamış (.env: EXPO_PUBLIC_SUPABASE_URL / ANON_KEY).';

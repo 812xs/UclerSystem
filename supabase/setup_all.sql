@@ -1,4 +1,36 @@
 -- =====================================================================
+-- Üçler QR - 000: Eski kurulumdan yükseltme (güvenle tekrar çalıştırılabilir)
+--
+-- Daha önce "kullanıcı adı + şifre" sürümü kurulduysa:
+--   * Eski RPC fonksiyonları (app_*, me_*, mgmt_*, device_*, desktop_*, _*) silinir;
+--     001-004 bunları şifre-only sürümleriyle yeniden oluşturur.
+--   * users.username sütunu kaldırılır.
+-- TABLO VERİLERİ (kullanıcılar, makinalar, parçalar, formlar) SİLİNMEZ.
+-- Temiz kurulumda hiçbir şey yapmaz.
+-- =====================================================================
+do $$
+declare r record;
+begin
+    for r in
+        select p.oid::regprocedure as sig
+        from pg_proc p
+        join pg_namespace n on n.oid = p.pronamespace
+        where n.nspname = 'public'
+          and p.prokind = 'f'
+          and p.proname ~ '^(app|me|mgmt|device|desktop)_|^_(role_rank|is_desktop_role|d|hours|sha|pw_match|pw_taken|user_json|session_user|require_rank|create_session)$'
+    loop
+        execute 'drop function if exists ' || r.sig || ' cascade';
+    end loop;
+end $$;
+
+do $$ begin
+    if exists (select 1 from information_schema.columns
+               where table_schema = 'public' and table_name = 'users' and column_name = 'username') then
+        alter table public.users drop column username cascade;
+    end if;
+end $$;
+
+-- =====================================================================
 -- Üçler QR - 001: Şema, yardımcılar, giriş / oturum
 --
 -- Güvenlik modeli (referans projedeki gibi):
@@ -421,6 +453,7 @@ begin
     -- Diğer oturumları kapat (mevcut oturum açık kalır)
     delete from app_sessions where user_id = u.id and token_hash <> _sha(p_token);
 end $$;
+
 -- =====================================================================
 -- Üçler QR - 002: Mobil / çalışan (me_*) fonksiyonları
 -- Tüm roller (Kurucu, Müdür, Geliştirici, Teknik Ofis, Çalışan) kullanabilir.
@@ -698,6 +731,7 @@ begin
             (select count(*) from leave_forms where user_id = u.id and status = 'pending')),
         'recent_forms', me_list_forms(p_token, 5));
 end $$;
+
 -- =====================================================================
 -- Üçler QR - 003: Yönetim (mgmt_*) ve cihaz (device_*) fonksiyonları
 --
@@ -1234,6 +1268,7 @@ begin
         'user', _user_json(u),
         'device_secret', v_secret);
 end $$;
+
 -- =====================================================================
 -- Üçler QR - 004: Yetkiler
 -- İstemciler (anon) yalnızca app_*, me_*, mgmt_*, device_*, desktop_* RPC'lerini
@@ -1260,3 +1295,4 @@ begin
         alter default privileges in schema public revoke execute on functions from public, anon, authenticated;
     end if;
 end $$;
+
