@@ -153,9 +153,10 @@ jobs:
         with:
           name: desktop
           path: |
-            desktop/release/UclerQR-Setup-*.exe
-            desktop/release/UclerQR-Setup-*.exe.blockmap
+            desktop/release/UclerMakina-Setup-*.exe
+            desktop/release/UclerMakina-Setup-*.exe.blockmap
             desktop/release/latest.yml
+          if-no-files-found: error
 
   release:
     name: GitHub Release
@@ -171,6 +172,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           VER="${{ needs.version.outputs.version }}"
+          ls out/*.exe >/dev/null 2>&1 || { echo "HATA: .exe bulunamadı, yayın iptal."; ls -R out; exit 1; }
+          ls out/*.apk >/dev/null 2>&1 || { echo "HATA: .apk bulunamadı, yayın iptal."; exit 1; }
           gh release create "v$VER" out/* \
             --repo "$GITHUB_REPOSITORY" \
             --target "${{ needs.version.outputs.sha }}" \
