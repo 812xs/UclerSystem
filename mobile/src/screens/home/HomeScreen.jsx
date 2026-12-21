@@ -5,30 +5,41 @@ import { FormRow } from '../../components/FormCards';
 import Icon from '../../components/Icon';
 import { Avatar, Card, Chip, EmptyState, ErrorBanner, IconBadge, Screen, SectionTitle, SkeletonList } from '../../components/ui';
 import { useLoad } from '../../hooks';
-import { getDashboard } from '../../services/api';
+import { getDashboard, getMyMachines } from '../../services/api';
 import useAuthStore from '../../store/authStore';
 import { colors, font, radius, shadow, space } from '../../theme';
 import { firstName, formatDateTime, greeting, roleLabel } from '../../utils/format';
 
-const ACTIONS = [
-    { key: 'scan', label: 'Parça Okut', icon: 'qr', tone: colors.primary },
-    { key: 'OvertimeForm', label: 'Mesai Formu', icon: 'clock', tone: '#12B76A' },
+const SCAN_ACTIONS = [
+    { key: 'scanPart', label: 'Parça QR Okut', icon: 'qr', tone: colors.primary },
+    { key: 'scanMachine', label: 'Makina QR Okut', icon: 'cog', tone: '#0E9384' },
+];
+const FORM_ACTIONS = [
     { key: 'LeaveForm', label: 'İzin Formu', icon: 'calendar', tone: colors.purple },
+    { key: 'OvertimeForm', label: 'Mesai Formu', icon: 'clock', tone: '#12B76A' },
     { key: 'StatusForm', label: 'Durum Bildir', icon: 'alert', tone: colors.warning },
 ];
+const MAX_JOBS = 7;
+const MAX_MACHINES = 5;
 
 export default function HomeScreen({ navigation }) {
     const insets = useSafeAreaInsets();
     const user = useAuthStore((s) => s.user);
     const loader = useCallback(() => getDashboard(), []);
-    const { data, error, loading, refreshing, refresh, reload } = useLoad(loader);
+    const { data, error, loading, refreshing, refresh: refreshDash, reload } = useLoad(loader);
+    const machinesLoader = useCallback(() => getMyMachines(), []);
+    const { data: machineData, loading: machinesLoading, refresh: refreshMachines, reload: reloadMachines } = useLoad(machinesLoader);
+    const refresh = () => { refreshDash(); refreshMachines(); };
 
     const open = (key) => {
-        if (key === 'scan') navigation.navigate('Parçalarım', { screen: 'PartsList', params: { autoScan: Date.now() } });
+        if (key === 'scanPart') navigation.navigate('Parçalarım', { screen: 'PartsList', params: { autoScan: Date.now() } });
+        else if (key === 'scanMachine') navigation.navigate('Makinalarım', { autoScan: Date.now() });
         else navigation.navigate(key);
     };
 
-    const jobs = data?.active_jobs || [];
+    const allJobs = data?.active_jobs || [];
+    const jobs = allJobs.slice(0, MAX_JOBS);
+    const machines = (machineData || []).slice(0, MAX_MACHINES);
     const recent = data?.recent_forms || [];
 
     return (
@@ -44,20 +55,28 @@ export default function HomeScreen({ navigation }) {
                 </View>
                 <View style={styles.stats}>
                     <Stat icon="tool" value={data?.machine_count ?? '–'} label="Makinam" />
-                    <Stat icon="box" value={jobs.length} label="Aktif iş" />
+                    <Stat icon="box" value={allJobs.length} label="Aktif iş" />
                     <Stat icon="checkCircle" value={data?.completed_this_week ?? '–'} label="Bu hafta biten" />
                 </View>
             </View>
 
             <View style={{ padding: space.lg }}>
-                <ErrorBanner message={error} onRetry={reload} />
+                <ErrorBanner message={error} onRetry={() => { reload(); reloadMachines(); }} />
 
-                <Text style={[font.h3, { marginBottom: space.md }]}>Hızlı İşlemler</Text>
-                <View style={styles.actions}>
-                    {ACTIONS.map((a) => (
-                        <Pressable key={a.key} style={({ pressed }) => [styles.action, pressed && { opacity: 0.8 }]} onPress={() => open(a.key)}>
-                            <View style={[styles.actionIcon, { backgroundColor: a.tone + '1A' }]}><Icon name={a.icon} size={24} color={a.tone} /></View>
-                            <Text style={styles.actionText}>{a.label}</Text>
+                <Text style={[font.h3, { marginBottom: space.sm }]}>Hızlı İşlemler</Text>
+                <View style={styles.scanRow}>
+                    {SCAN_ACTIONS.map((a) => (
+                        <Pressable key={a.key} style={({ pressed }) => [styles.scanBtn, { backgroundColor: a.tone }, pressed && { opacity: 0.85 }]} onPress={() => open(a.key)}>
+                            <Icon name={a.icon} size={22} color={colors.white} />
+                            <Text style={styles.scanText} numberOfLines={1}>{a.label}</Text>
+                        </Pressable>
+                    ))}
+                </View>
+                <View style={styles.formRow}>
+                    {FORM_ACTIONS.map((a) => (
+                        <Pressable key={a.key} style={({ pressed }) => [styles.formBtn, pressed && { opacity: 0.8 }]} onPress={() => open(a.key)}>
+                            <View style={[styles.formIcon, { backgroundColor: a.tone + '1A' }]}><Icon name={a.icon} size={20} color={a.tone} /></View>
+                            <Text style={styles.formText} numberOfLines={1}>{a.label}</Text>
                         </Pressable>
                     ))}
                 </View>
@@ -87,6 +106,20 @@ export default function HomeScreen({ navigation }) {
                     </Card>
                 ))}
 
+                <SectionTitle action={(machineData || []).length ? 'Tümü' : undefined} onAction={() => navigation.navigate('Makinalarım')}>Makinalarım</SectionTitle>
+                {machinesLoading && !machineData ? <SkeletonList count={2} /> : machines.length === 0 ? (
+                    <Card><EmptyState icon="cog" title="Henüz makina eklemediniz" text="Makina QR kodunu okutarak listenize ekleyin." /></Card>
+                ) : machines.map((m) => (
+                    <Card key={m.id} onPress={() => navigation.navigate('Makinalarım')} style={styles.compactRow}>
+                        <IconBadge name="cog" />
+                        <View style={{ flex: 1 }}>
+                            <Text style={font.h3} numberOfLines={1}>{m.name}</Text>
+                            <Text style={font.small} numberOfLines={1}>{m.area ? `Alan: ${m.area}` : 'Alan belirtilmemiş'}</Text>
+                        </View>
+                        {m.active_jobs > 0 ? <Chip label={`${m.active_jobs} aktif iş`} tone="primary" /> : <Chip label="Boşta" tone="neutral" />}
+                    </Card>
+                ))}
+
                 <SectionTitle action={recent.length ? 'Geçmiş' : undefined} onAction={() => navigation.navigate('Hesabım', { screen: 'FormHistory' })}>Son Formlarım</SectionTitle>
                 {loading ? <SkeletonList count={2} /> : recent.length === 0 ? (
                     <Card><EmptyState icon="file" title="Henüz form yok" text="Gönderdiğiniz mesai, izin ve durum bildirimleri burada görünür." /></Card>
@@ -107,17 +140,21 @@ function Stat({ icon, value, label }) {
 }
 
 const styles = StyleSheet.create({
-    hero: { backgroundColor: colors.primary, paddingHorizontal: space.lg, paddingBottom: 26, borderBottomLeftRadius: 28, borderBottomRightRadius: 28 },
+    hero: { backgroundColor: colors.primary, paddingHorizontal: space.lg, paddingBottom: 18, borderBottomLeftRadius: 24, borderBottomRightRadius: 24 },
     heroTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
     hi: { color: 'rgba(255,255,255,0.8)', fontSize: 14 },
     name: { color: colors.white, fontSize: 22, fontWeight: '800' },
-    stats: { flexDirection: 'row', gap: 10, marginTop: 20 },
-    stat: { flex: 1, backgroundColor: 'rgba(255,255,255,0.16)', borderRadius: radius.md, padding: 12, gap: 2 },
-    statValue: { color: colors.white, fontSize: 24, fontWeight: '800' },
+    stats: { flexDirection: 'row', gap: 10, marginTop: 14 },
+    stat: { flex: 1, backgroundColor: 'rgba(255,255,255,0.16)', borderRadius: radius.md, padding: 10, gap: 1 },
+    statValue: { color: colors.white, fontSize: 22, fontWeight: '800' },
     statLabel: { color: 'rgba(255,255,255,0.8)', fontSize: 12 },
-    actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginBottom: space.lg },
-    action: { width: '47.8%', backgroundColor: colors.surface, borderRadius: radius.lg, padding: 14, borderWidth: 1, borderColor: colors.border, flexDirection: 'row', alignItems: 'center', gap: 10, ...shadow },
-    actionIcon: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-    actionText: { flex: 1, fontSize: 14, fontWeight: '700', color: colors.text },
+    scanRow: { flexDirection: 'row', gap: 10, marginBottom: 10 },
+    scanBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 13, borderRadius: radius.lg, ...shadow },
+    scanText: { color: colors.white, fontSize: 14, fontWeight: '800' },
+    formRow: { flexDirection: 'row', gap: 10, marginBottom: space.md },
+    formBtn: { flex: 1, backgroundColor: colors.surface, borderRadius: radius.lg, paddingVertical: 10, paddingHorizontal: 6, borderWidth: 1, borderColor: colors.border, alignItems: 'center', gap: 6 },
+    formIcon: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+    formText: { fontSize: 12.5, fontWeight: '700', color: colors.text },
+    compactRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
     pending: { flexDirection: 'row', gap: 12, alignItems: 'center' },
 });

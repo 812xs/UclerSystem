@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { ScanModal } from '../../components/Scanner';
 import { showToast } from '../../components/Toast';
@@ -7,10 +7,12 @@ import { useLoad } from '../../hooks';
 import { addMachineByQr, getMyMachines, removeMachine } from '../../services/api';
 import { colors, font } from '../../theme';
 
-export default function MachinesScreen() {
+export default function MachinesScreen({ route }) {
     const loader = useCallback(() => getMyMachines(), []);
     const { data, error, loading, refreshing, refresh, reload } = useLoad(loader, []);
     const [scanning, setScanning] = useState(false);
+    const autoScan = route?.params?.autoScan;
+    useEffect(() => { if (autoScan) setScanning(true); }, [autoScan]);
     const [removing, setRemoving] = useState(null);
     const [busy, setBusy] = useState(false);
 
