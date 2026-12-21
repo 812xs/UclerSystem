@@ -117,7 +117,7 @@ export default function LoginPage() {
       <main className="login-body">
         <div className="login-hero no-print">
           <img className="brand-img big" src="./assets/logo.png" alt="Üçler Makina" />
-          <h1>Üçler QR</h1>
+          <h1>Üçler Makina</h1>
           <p>Makina, parça ve çalışan takibini tek panelden yönetin.</p>
           <ul>
             <li><Icon name="check" size={16} /> Canlı üretim takibi</li>

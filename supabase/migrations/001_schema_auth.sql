@@ -1,5 +1,5 @@
 -- =====================================================================
--- Üçler QR - 001: Şema, yardımcılar, giriş / oturum
+-- Üçler Makina - 001: Şema, yardımcılar, giriş / oturum
 --
 -- Güvenlik modeli (referans projedeki gibi):
 --   * Uygulamalara gömülü "anon" anahtarı herkesçe çıkarılabilir; bu yüzden

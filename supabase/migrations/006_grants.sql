@@ -1,5 +1,5 @@
 -- =====================================================================
--- Üçler QR - 004: Yetkiler
+-- Üçler Makina - 006: Yetkiler
 -- İstemciler (anon) yalnızca app_*, me_*, mgmt_*, device_*, desktop_* RPC'lerini
 -- çağırabilir. "_" ile başlayan iç yardımcılar ve tablolar kapalıdır.
 -- =====================================================================

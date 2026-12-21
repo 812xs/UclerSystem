@@ -111,14 +111,14 @@ jobs:
 
       - name: APK adı ve imza doğrulaması
         run: |
-          cp mobile/android/app/build/outputs/apk/release/app-release.apk "UclerQR-v${{ needs.version.outputs.version }}.apk"
+          cp mobile/android/app/build/outputs/apk/release/app-release.apk "UclerMakina-v${{ needs.version.outputs.version }}.apk"
           APKSIGNER=$(ls $ANDROID_HOME/build-tools/*/apksigner | sort | tail -n 1)
-          "$APKSIGNER" verify --verbose "UclerQR-v${{ needs.version.outputs.version }}.apk"
+          "$APKSIGNER" verify --verbose "UclerMakina-v${{ needs.version.outputs.version }}.apk"
 
       - uses: actions/upload-artifact@v4
         with:
           name: android
-          path: UclerQR-v${{ needs.version.outputs.version }}.apk
+          path: UclerMakina-v${{ needs.version.outputs.version }}.apk
 
   desktop:
     name: Windows EXE
@@ -174,5 +174,5 @@ jobs:
           gh release create "v$VER" out/* \
             --repo "$GITHUB_REPOSITORY" \
             --target "${{ needs.version.outputs.sha }}" \
-            --title "Üçler QR v$VER" \
+            --title "Üçler Makina v$VER" \
             --generate-notes

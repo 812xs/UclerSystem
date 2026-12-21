@@ -1,5 +1,5 @@
 -- =====================================================================
--- Üçler QR - 002: Mobil / çalışan (me_*) fonksiyonları
+-- Üçler Makina - 002: Mobil / çalışan (me_*) fonksiyonları
 -- Tüm roller (Kurucu, Müdür, Geliştirici, Teknik Ofis, Çalışan) kullanabilir.
 -- =====================================================================
 

@@ -14,7 +14,7 @@ export default function TitleBar() {
     <header className="titlebar">
       <div className="titlebar-brand">
         <span className="brand-dot" />
-        <span>Üçler QR</span>
+        <span>Üçler Makina</span>
         <span className="titlebar-sub">Yönetim Paneli</span>
       </div>
       {api?.window && (

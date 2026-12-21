@@ -5,6 +5,8 @@ import { useAuth } from '../store/auth';
 import { canManageStaff, roleLabel } from '../lib/roles';
 import { logout } from '../lib/api';
 import { deviceInfo } from '../lib/device';
+import { usePending, usePendingPoller, onNewForms } from '../store/pending';
+import { useToast } from './Toast';
 
 const SECTIONS = [
   { title: 'Genel', items: [
@@ -14,7 +16,7 @@ const SECTIONS = [
   { title: 'Yönetim', items: [
     { to: '/calisanlar', label: 'Çalışan Yönetimi', icon: 'users' },
     { to: '/yetkililer', label: 'Yetkili Yönetimi', icon: 'shield', staffOnly: true },
-    { to: '/formlar', label: 'Form Yönetimi', icon: 'file' },
+    { to: '/formlar', label: 'Form Yönetimi', icon: 'file', badge: 'forms' },
     { to: '/parcalar', label: 'Parça Yönetimi', icon: 'box' },
     { to: '/makinalar', label: 'Makina Yönetimi', icon: 'cog' },
   ] },
@@ -30,6 +32,10 @@ export default function Sidebar() {
   const signOut = useAuth((s) => s.signOut);
   const nav = useNavigate();
   const [ver, setVer] = useState('');
+  const pending = usePending((s) => s.total);
+  const toast = useToast();
+  usePendingPoller();
+  useEffect(() => onNewForms((n) => toast(n > 1 ? `${n} yeni form geldi.` : 'Yeni form geldi.', 'success')), [toast]);
   useEffect(() => { deviceInfo().then((d) => setVer(d.version || '')); }, []);
 
   const doLogout = async () => {
@@ -43,7 +49,7 @@ export default function Sidebar() {
     <aside className="sidebar no-print">
       <div className="sidebar-logo">
         <img className="brand-img" src="./assets/logo.png" alt="Üçler Makina" />
-        <div><b>Üçler QR</b><small>Makina Takip</small></div>
+        <div><b>Üçler Makina</b><small>QR Takip</small></div>
       </div>
       <nav>
         {SECTIONS.map((sec) => (
@@ -52,6 +58,7 @@ export default function Sidebar() {
             {sec.items.filter((i) => !i.staffOnly || canManageStaff(user?.role)).map((i) => (
               <NavLink key={i.to} to={i.to} end={i.end} className={({ isActive }) => 'nav-item' + (isActive ? ' active' : '')}>
                 <Icon name={i.icon} size={18} /> <span>{i.label}</span>
+                {i.badge === 'forms' && pending > 0 && <span className="nav-badge" title="İncelenmeyi bekleyen form">{pending > 99 ? '99+' : pending}</span>}
               </NavLink>
             ))}
           </div>

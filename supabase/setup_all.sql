@@ -1,5 +1,5 @@
 -- =====================================================================
--- Üçler QR - 000: Eski kurulumdan yükseltme (güvenle tekrar çalıştırılabilir)
+-- Üçler Makina - 000: Eski kurulumdan yükseltme (güvenle tekrar çalıştırılabilir)
 --
 -- Daha önce "kullanıcı adı + şifre" sürümü kurulduysa:
 --   * Eski RPC fonksiyonları (app_*, me_*, mgmt_*, device_*, desktop_*, _*) silinir;
@@ -31,7 +31,7 @@ do $$ begin
 end $$;
 
 -- =====================================================================
--- Üçler QR - 001: Şema, yardımcılar, giriş / oturum
+-- Üçler Makina - 001: Şema, yardımcılar, giriş / oturum
 --
 -- Güvenlik modeli (referans projedeki gibi):
 --   * Uygulamalara gömülü "anon" anahtarı herkesçe çıkarılabilir; bu yüzden
@@ -455,7 +455,7 @@ begin
 end $$;
 
 -- =====================================================================
--- Üçler QR - 002: Mobil / çalışan (me_*) fonksiyonları
+-- Üçler Makina - 002: Mobil / çalışan (me_*) fonksiyonları
 -- Tüm roller (Kurucu, Müdür, Geliştirici, Teknik Ofis, Çalışan) kullanabilir.
 -- =====================================================================
 
@@ -733,7 +733,7 @@ begin
 end $$;
 
 -- =====================================================================
--- Üçler QR - 003: Yönetim (mgmt_*) ve cihaz (device_*) fonksiyonları
+-- Üçler Makina - 003: Yönetim (mgmt_*) ve cihaz (device_*) fonksiyonları
 --
 -- Yetki seviyeleri (_role_rank):
 --   Kurucu 100 · Geliştirici 90 · Müdür 70 · Teknik Ofis 50 · Çalışan 10
@@ -1270,7 +1270,29 @@ begin
 end $$;
 
 -- =====================================================================
--- Üçler QR - 004: Yetkiler
+-- Üçler Makina - 005: Yeni (incelenmemiş) form sayıları
+-- Masaüstü Form Yönetimi rozeti ve anlık bildirim için hafif sorgu.
+-- =====================================================================
+create or replace function mgmt_pending_forms(p_token text)
+returns jsonb language plpgsql security definer stable
+set search_path = public, extensions as $$
+declare
+    v_o int; v_l int; v_s int; v_latest timestamptz;
+begin
+    perform _require_rank(p_token, 50);
+    select count(*) into v_o from overtime_forms where status = 'pending';
+    select count(*) into v_l from leave_forms where status = 'pending';
+    select count(*) into v_s from status_reports where status = 'open';
+    select max(t) into v_latest from (
+        select max(created_at) t from overtime_forms where status = 'pending'
+        union all select max(created_at) from leave_forms where status = 'pending'
+        union all select max(created_at) from status_reports where status = 'open') x;
+    return jsonb_build_object('overtime', v_o, 'leave', v_l, 'status', v_s,
+        'total', v_o + v_l + v_s, 'latest', v_latest);
+end $$;
+
+-- =====================================================================
+-- Üçler Makina - 006: Yetkiler
 -- İstemciler (anon) yalnızca app_*, me_*, mgmt_*, device_*, desktop_* RPC'lerini
 -- çağırabilir. "_" ile başlayan iç yardımcılar ve tablolar kapalıdır.
 -- =====================================================================

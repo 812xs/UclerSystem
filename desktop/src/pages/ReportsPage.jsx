@@ -26,7 +26,7 @@ export default function ReportsPage({ mode }) {
   const isCurrent = isWeek ? weekRange(new Date()).from === range.from : monthRange(new Date().getFullYear(), new Date().getMonth()).from === range.from;
 
   const exportCsv = async () => {
-    const csv = toCsv(reportToRows(data, `Üçler QR ${title} (${label})`));
+    const csv = toCsv(reportToRows(data, `Üçler Makina ${title} (${label})`));
     const r = await saveFile({ defaultName: `ucler-${mode}-${range.from}.csv`, text: csv, mime: 'text/csv;charset=utf-8',
       filters: [{ name: 'CSV (Excel)', extensions: ['csv'] }] });
     if (r?.ok) toast('CSV dosyası kaydedildi.', 'success');
@@ -49,7 +49,7 @@ export default function ReportsPage({ mode }) {
         <button className="icon-btn bordered" onClick={() => step(1)} aria-label="Sonraki dönem"><Icon name="right" size={18} /></button>
         {!isCurrent && <button className="btn sm" onClick={() => setAnchor(new Date())}>{isWeek ? 'Bu hafta' : 'Bu ay'}</button>}
       </div>
-      <div className="print-title">Üçler QR — {title}: {label}</div>
+      <div className="print-title">Üçler Makina — {title}: {label}</div>
 
       {loading && !data ? <Loading /> : error && !data ? <ErrorBox message={error} onRetry={reload} /> : (
         <>

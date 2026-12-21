@@ -1,5 +1,5 @@
 -- =====================================================================
--- Üçler QR - 003: Yönetim (mgmt_*) ve cihaz (device_*) fonksiyonları
+-- Üçler Makina - 003: Yönetim (mgmt_*) ve cihaz (device_*) fonksiyonları
 --
 -- Yetki seviyeleri (_role_rank):
 --   Kurucu 100 · Geliştirici 90 · Müdür 70 · Teknik Ofis 50 · Çalışan 10

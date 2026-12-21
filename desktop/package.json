@@ -1,8 +1,8 @@
 {
   "name": "ucler-qr-desktop",
-  "version": "0.0.9",
+  "version": "1.0.0",
   "private": true,
-  "description": "Üçler QR Yönetim Paneli",
+  "description": "Üçler Makina Yönetim Paneli",
   "author": "Üçler Makina",
   "type": "module",
   "main": "electron/main.cjs",
@@ -38,7 +38,7 @@
   },
   "build": {
     "appId": "com.uclermakina.uclerqr",
-    "productName": "Üçler QR",
+    "productName": "Üçler Makina",
     "directories": {
       "output": "release",
       "buildResources": "build"
@@ -55,7 +55,7 @@
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
-      "artifactName": "UclerQR-Setup-${version}.exe"
+      "artifactName": "UclerMakina-Setup-${version}.exe"
     },
     "publish": [
       {

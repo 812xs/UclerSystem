@@ -7,6 +7,7 @@ import { rpcAuth } from '../lib/api';
 import { useLoad } from '../lib/useLoad';
 import { fmtDate, fmtDateTime } from '../lib/dates';
 import { REASON_LABELS } from '../lib/csv';
+import { usePending } from '../store/pending';
 
 const TYPES = [
   { value: 'overtime', label: 'Mesai Formları' },
@@ -60,8 +61,13 @@ export default function FormsPage() {
   const [status, setStatus] = useState('');
   const [q, setQ] = useState('');
   const [sel, setSel] = useState(null);
+  const counts = usePending();
   const { data, loading, error, reload } = useLoad(
-    () => rpcAuth('mgmt_list_forms', { p_type: type, p_status: status || null, p_limit: 500 }), [type, status], 30000);
+    () => rpcAuth('mgmt_list_forms', { p_type: type, p_status: status || null, p_limit: 500 }), [type, status], 15000);
+  // Yeni form gelince liste anında yenilensin.
+  const sig = `${counts.total}|${counts.latest}`;
+  const first = React.useRef(true);
+  React.useEffect(() => { if (first.current) { first.current = false; return; } reload(); }, [sig]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const statusOpts = type === 'status'
     ? [['', 'Tümü'], ['open', 'Açık'], ['resolved', 'Çözüldü']]
@@ -80,7 +86,7 @@ export default function FormsPage() {
         <button className="btn" onClick={reload}><Icon name="refresh" size={15} /> Yenile</button>
       </PageHeader>
       <div className="toolbar">
-        <Tabs value={type} onChange={switchType} tabs={TYPES} />
+        <Tabs value={type} onChange={switchType} tabs={TYPES.map((t) => ({ ...t, badge: counts[t.value] || 0 }))} />
         <div className="toolbar-right">
           <select className="input sm" value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Durum filtresi">
             {statusOpts.map(([v, l]) => <option key={v} value={v}>{l}</option>)}

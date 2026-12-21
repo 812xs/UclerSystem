@@ -1,5 +1,5 @@
 -- =====================================================================
--- Üçler QR - 000: Eski kurulumdan yükseltme (güvenle tekrar çalıştırılabilir)
+-- Üçler Makina - 000: Eski kurulumdan yükseltme (güvenle tekrar çalıştırılabilir)
 --
 -- Daha önce "kullanıcı adı + şifre" sürümü kurulduysa:
 --   * Eski RPC fonksiyonları (app_*, me_*, mgmt_*, device_*, desktop_*, _*) silinir;

@@ -16,7 +16,7 @@ export function parseQr(data, expected) {
         if (dev && expected !== 'D') {
             return { token: null, error: `Bu bir cihaz QR kodu. Lütfen ${NAMES[expected]} QR kodu okutun.` };
         }
-        return { token: null, error: 'Bu QR kod Üçler QR sistemine ait değil.' };
+        return { token: null, error: 'Bu QR kod Üçler Makina sistemine ait değil.' };
     }
     if (match[1] !== expected) {
         return {

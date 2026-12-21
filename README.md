@@ -1,10 +1,10 @@
-# Üçler QR
+# Üçler Makina
 
 QR tabanlı üretim / çalışan / form yönetim sistemi.
 
 | Klasör | İçerik |
 |---|---|
-| `supabase/` | Veritabanı şeması ve RPC fonksiyonları (`migrations/001..004`), ilk Kurucu için `seed.sql` |
+| `supabase/` | Veritabanı şeması ve RPC fonksiyonları (`migrations/001..006`), ilk Kurucu için `seed.sql` |
 | `mobile/` | Expo uygulaması (Android `.apk` / iOS `.ipa`) |
 | `desktop/` | Electron yönetim paneli (Windows `.exe`) |
 | `scripts/` | Sürüm ve Android imza yardımcıları |
@@ -44,7 +44,7 @@ Tek sürüm kaynağı `version.json` (şu an **0.0.8**: mobil ve masaüstü ayn�
 
 1. Sürümü belirler: `v<version>` etiketi yoksa o sürümü yayınlar (ilk yayın 0.0.8), varsa patch'i bir artırır.
 2. Sürümü `mobile/app.json` (versionCode dahil), `mobile/package.json`, `desktop/package.json` içine işler ve `[skip ci]` ile commit'ler.
-3. Android APK ve Windows kurulum EXE'sini derler (`UclerQR-v<sürüm>.apk`, `UclerQR-Setup-<sürüm>.exe`, `latest.yml`).
+3. Android APK ve Windows kurulum EXE'sini derler (`UclerMakina-v<sürüm>.apk`, `UclerMakina-Setup-<sürüm>.exe`, `latest.yml`).
 4. `v<sürüm>` GitHub Release'i oluşturur.
 
 Uygulamalar kendini günceller: masaüstü `electron-updater` ile (yeni sürüm bildirimi → indir → yeniden başlat),
