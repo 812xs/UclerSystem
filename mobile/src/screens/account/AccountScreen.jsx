@@ -44,9 +44,11 @@ export default function AccountScreen({ navigation }) {
     return (
         <Screen padded={false}>
             <View style={[styles.hero, { paddingTop: insets.top + 20 }]}>
-                <Avatar name={user?.full_name} size={78} />
-                <Text style={styles.name}>{user?.full_name}</Text>
-                <Chip label={roleLabel(user?.role)} tone="neutral" style={{ backgroundColor: 'rgba(255,255,255,0.22)', marginTop: 10 }} />
+                <Avatar name={user?.full_name} size={72} />
+                <View style={styles.heroText}>
+                    <Text style={styles.name} numberOfLines={2}>{user?.full_name}</Text>
+                    <Chip label={roleLabel(user?.role)} tone="light" style={{ marginTop: 8 }} />
+                </View>
             </View>
 
             <View style={{ padding: space.lg }}>
@@ -95,8 +97,9 @@ function Menu({ icon, tone, title, sub, onPress }) {
 }
 
 const styles = StyleSheet.create({
-    hero: { backgroundColor: colors.primary, alignItems: 'center', paddingBottom: 30, borderBottomLeftRadius: 28, borderBottomRightRadius: 28 },
-    name: { color: colors.white, fontSize: 22, fontWeight: '800', marginTop: 12 },
+    hero: { backgroundColor: colors.primary, flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: space.lg, paddingBottom: 26, borderBottomLeftRadius: 24, borderBottomRightRadius: 24 },
+    heroText: { flex: 1, alignItems: 'flex-start' },
+    name: { color: colors.white, fontSize: 22, fontWeight: '800' },
     username: { color: 'rgba(255,255,255,0.8)', fontSize: 14, marginTop: 2 },
     qrBox: { padding: 16, backgroundColor: colors.white, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, ...shadow },
 });

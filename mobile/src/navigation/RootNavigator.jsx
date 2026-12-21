@@ -74,7 +74,7 @@ function Tabs() {
         <Tab.Navigator
             screenOptions={({ route }) => ({
                 headerShown: false,
-                animation: 'fade',
+                sceneStyle: { backgroundColor: colors.background },
                 tabBarActiveTintColor: colors.primary,
                 tabBarInactiveTintColor: colors.textSecondary,
                 tabBarLabelStyle: { fontSize: 11, fontWeight: '700' },

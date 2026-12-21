@@ -51,7 +51,7 @@ export default function HomeScreen({ navigation }) {
                         <Text style={styles.hi}>{greeting()},</Text>
                         <Text style={styles.name} numberOfLines={1}>{firstName(user?.full_name)} 👋</Text>
                     </View>
-                    <Chip label={roleLabel(user?.role)} tone="neutral" style={{ backgroundColor: 'rgba(255,255,255,0.2)' }} />
+                    <Chip label={roleLabel(user?.role)} tone="light" />
                 </View>
                 <View style={styles.stats}>
                     <Stat icon="tool" value={data?.machine_count ?? '–'} label="Makinam" />

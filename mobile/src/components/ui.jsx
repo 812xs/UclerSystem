@@ -1,4 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useContext, useEffect, useRef, useState } from 'react';
+import { NavigationContext } from '@react-navigation/native';
 import {
     ActivityIndicator, Animated, KeyboardAvoidingView, Modal, Platform, Pressable, RefreshControl,
     ScrollView, StyleSheet, Text, TextInput, View,
@@ -8,7 +9,7 @@ import { colors, font, radius, shadow, space } from '../theme';
 import Icon from './Icon';
 
 /** Yavaş ve yumuşak giriş animasyonu (solma + hafif yukarı kayma). */
-export function FadeIn({ children, delay = 0, duration = 600, distance = 14, style }) {
+export function FadeIn({ children, delay = 0, duration = 450, distance = 10, style }) {
     const v = useRef(new Animated.Value(0)).current;
     useEffect(() => {
         Animated.timing(v, { toValue: 1, duration, delay, useNativeDriver: true }).start();
@@ -22,8 +23,22 @@ export function FadeIn({ children, delay = 0, duration = 600, distance = 14, sty
 
 /** Kaydırılabilir ekran iskeleti: klavye, yenileme, güvenli alan. */
 export function Screen({ children, refreshing, onRefresh, scroll = true, padded = true, style, contentStyle }) {
+    // Ekrana geri dönüldüğünde kaydırma konumu korunur (başa atmaz).
+    const nav = useContext(NavigationContext);
+    const scrollRef = useRef(null);
+    const offset = useRef(0);
+    useEffect(() => {
+        if (!nav) return undefined;
+        return nav.addListener('focus', () => {
+            const y = offset.current;
+            if (y > 0) requestAnimationFrame(() => scrollRef.current?.scrollTo({ y, animated: false }));
+        });
+    }, [nav]);
     const body = scroll ? (
         <ScrollView
+            ref={scrollRef}
+            onScroll={(e) => { offset.current = e.nativeEvent.contentOffset.y; }}
+            scrollEventThrottle={32}
             style={styles.flex}
             contentContainerStyle={[padded && styles.padded, contentStyle]}
             keyboardShouldPersistTaps="handled"
@@ -37,7 +52,7 @@ export function Screen({ children, refreshing, onRefresh, scroll = true, padded 
     );
     return (
         <KeyboardAvoidingView style={[styles.screen, style]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-            <FadeIn style={styles.flex}>{body}</FadeIn>
+            {body}
         </KeyboardAvoidingView>
     );
 }
@@ -56,16 +71,14 @@ export function PageHeader({ title, subtitle, right }) {
     );
 }
 
-export function Card({ children, style, onPress, tone }) {
+export function Card({ children, style, onPress, tone, animate = true }) {
     const toneStyle = tone ? { borderLeftWidth: 4, borderLeftColor: colors[tone] } : null;
-    if (onPress) {
-        return (
-            <Pressable onPress={onPress} style={({ pressed }) => [styles.card, toneStyle, style, pressed && { opacity: 0.85, transform: [{ scale: 0.99 }] }]}>
-                {children}
-            </Pressable>
-        );
-    }
-    return <View style={[styles.card, toneStyle, style]}>{children}</View>;
+    const inner = onPress ? (
+        <Pressable onPress={onPress} style={({ pressed }) => [styles.card, toneStyle, style, pressed && { opacity: 0.85, transform: [{ scale: 0.99 }] }]}>
+            {children}
+        </Pressable>
+    ) : <View style={[styles.card, toneStyle, style]}>{children}</View>;
+    return animate ? <FadeIn>{inner}</FadeIn> : inner;
 }
 
 export function SectionTitle({ children, action, onAction }) {
@@ -140,6 +153,7 @@ const TONES = {
     danger: [colors.dangerSoft, '#B42318'],
     purple: [colors.purpleSoft, '#5925DC'],
     neutral: ['#EDF2F7', colors.textSecondary],
+    light: ['#FFFFFF', colors.primaryDark], // koyu/mavi zemin üstünde okunaklı rozet
 };
 export function Chip({ label, tone = 'neutral', style }) {
     const [bg, fg] = TONES[tone] || TONES.neutral;
@@ -273,7 +287,7 @@ const styles = StyleSheet.create({
     input: { flex: 1, fontSize: 16, color: colors.text, paddingVertical: 12 },
     errorText: { color: colors.danger, fontSize: 12.5, marginTop: 5, fontWeight: '500' },
     chip: { alignSelf: 'flex-start', borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 4 },
-    chipText: { fontSize: 12, fontWeight: '700' },
+    chipText: { fontSize: 12, fontWeight: '800', letterSpacing: 0.2 },
     empty: { alignItems: 'center', paddingVertical: 48, paddingHorizontal: 24 },
     emptyCircle: { width: 84, height: 84, borderRadius: 42, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' },
     loader: { paddingVertical: 60, alignItems: 'center' },

@@ -206,7 +206,6 @@ textarea.input { height: auto; padding: 10px 12px; resize: vertical; }
 .table tbody tr:nth-child(2) { animation-delay: .04s; } .table tbody tr:nth-child(3) { animation-delay: .08s; }
 .table tbody tr:nth-child(4) { animation-delay: .12s; } .table tbody tr:nth-child(5) { animation-delay: .16s; }
 .table tbody tr:nth-child(n+6) { animation-delay: .2s; }
-.card, .stat-card { animation: fade .7s ease both; }
 .sidebar { animation: slideIn .6s ease; }
 @keyframes slideIn { from { transform: translateX(-16px); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { * { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
