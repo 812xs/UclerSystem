@@ -75,6 +75,7 @@ function Tabs() {
             screenOptions={({ route }) => ({
                 headerShown: false,
                 sceneStyle: { backgroundColor: colors.background },
+                popToTopOnBlur: true, // sekmeden ayrılınca iç sayfalar kapanır; dönüşte sekmenin ana sayfası açılır
                 tabBarActiveTintColor: colors.primary,
                 tabBarInactiveTintColor: colors.textSecondary,
                 tabBarLabelStyle: { fontSize: 11, fontWeight: '700' },
