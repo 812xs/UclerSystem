@@ -41,7 +41,7 @@ export default function LoginScreen() {
             <View style={[styles.hero, { paddingTop: insets.top + 36 }]}>
                 <View style={styles.logo}><Image source={require('../../../assets/login-icon.png')} style={styles.logoImg} resizeMode="contain" /></View>
                 <Text style={styles.brand}>Üçler Makina</Text>
-                <Text style={styles.tagline}>Üretim · Form · QR takip sistemi</Text>
+                <Text style={styles.tagline}>Presented by Vietra Technology.</Text>
             </View>
 
             <View style={styles.sheet}>
