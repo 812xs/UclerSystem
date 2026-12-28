@@ -120,7 +120,8 @@ else {
       dir: app.getPath('userData'),
       notify: (s) => { if (win && !win.isDestroyed()) win.webContents.send('share:status', s); },
     });
-    setTimeout(() => share.warm(), 15000);
+    share.start(); // uygulama açılır açılmaz arka planda okunmaya başlar
+    app.on('before-quit', () => share.close());
     ipcMain.handle('share:status', () => share.status());
     ipcMain.handle('share:rescan', () => share.rescan());
     ipcMain.handle('share:search', (_e, q) => share.search(String(q || '').slice(0, 300)));
