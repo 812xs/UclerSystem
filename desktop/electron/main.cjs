@@ -3,6 +3,7 @@ const { app, BrowserWindow, ipcMain, safeStorage, dialog, shell } = require('ele
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
+const { createShare } = require('./share.cjs');
 
 const isDev = process.env.NODE_ENV === 'development' || !app.isPackaged;
 const DEV_URL = 'http://localhost:5173';
@@ -112,6 +113,21 @@ else {
       if (typeof base64 === 'string') fs.writeFileSync(r.filePath, Buffer.from(base64, 'base64'));
       else fs.writeFileSync(r.filePath, String(text ?? ''), 'utf8');
       return { ok: true, path: r.filePath };
+    });
+
+    // Ortak alan (teknik resimler)
+    const share = createShare({
+      dir: app.getPath('userData'),
+      notify: (s) => { if (win && !win.isDestroyed()) win.webContents.send('share:status', s); },
+    });
+    setTimeout(() => share.warm(), 15000);
+    ipcMain.handle('share:status', () => share.status());
+    ipcMain.handle('share:rescan', () => share.rescan());
+    ipcMain.handle('share:search', (_e, q) => share.search(String(q || '').slice(0, 300)));
+    ipcMain.handle('share:read', (_e, rel) => share.read(rel));
+    ipcMain.handle('share:chooseRoot', async () => {
+      const r = await dialog.showOpenDialog(win, { properties: ['openDirectory'], title: 'Teknik resim klasörünü seçin' });
+      return r.canceled || !r.filePaths[0] ? share.status() : share.setRoot(r.filePaths[0]);
     });
 
     app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });

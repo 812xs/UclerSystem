@@ -168,7 +168,8 @@ begin
     return coalesce((
         select jsonb_agg(_part_json(p) || jsonb_build_object(
             'in_progress', exists (select 1 from part_operations o where o.part_id = p.id and o.status = 'in_progress'),
-            'completed_count', (select count(*) from part_operations o where o.part_id = p.id and o.status = 'completed'))
+            'completed_count', (select count(*) from part_operations o where o.part_id = p.id and o.status = 'completed'),
+            'file_count', (select count(*) from part_files f where f.part_id = p.id))
             order by p.created_at desc)
         from parts p), '[]'::jsonb);
 end $$;

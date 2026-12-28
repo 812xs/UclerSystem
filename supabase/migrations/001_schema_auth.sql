@@ -59,6 +59,20 @@ create table if not exists parts (
 );
 
 -- "Makinalarım": çalışanın QR okutarak listesine eklediği makinalar
+create table if not exists part_files (
+    id          uuid primary key default gen_random_uuid(),
+    part_id     uuid not null references parts(id) on delete restrict,
+    name        text not null,
+    source_path text not null default '',
+    page        integer not null default 1,
+    width       integer not null default 0,
+    height      integer not null default 0,
+    data        bytea not null,
+    thumb       bytea not null default ''::bytea,
+    created_at  timestamptz not null default now()
+);
+create index if not exists idx_part_files_part on part_files (part_id, created_at);
+
 create table if not exists user_machines (
     user_id    uuid not null references users(id) on delete restrict,
     machine_id uuid not null references machines(id) on delete restrict,
@@ -235,6 +249,7 @@ alter table users               enable row level security;
 alter table machines            enable row level security;
 alter table parts               enable row level security;
 alter table user_machines       enable row level security;
+alter table part_files          enable row level security;
 alter table part_operations     enable row level security;
 alter table part_operation_logs enable row level security;
 alter table overtime_forms      enable row level security;

@@ -75,7 +75,8 @@ begin
     select * into o from part_operations where part_id = p.id and status = 'in_progress';
 
     return jsonb_build_object(
-        'part', jsonb_build_object('id', p.id, 'name', p.name, 'drawing_number', p.drawing_number),
+        'part', jsonb_build_object('id', p.id, 'name', p.name, 'drawing_number', p.drawing_number,
+            'file_count', (select count(*) from part_files f where f.part_id = p.id)),
         'active_operation', case when o.id is null then null else jsonb_build_object(
             'id', o.id, 'worker_id', o.worker_id, 'is_mine', o.worker_id = u.id,
             'worker_name', (select full_name from users where id = o.worker_id),
@@ -150,6 +151,7 @@ begin
             select jsonb_build_object(
                 'operation_id', o.id, 'part_id', p.id, 'part_name', p.name,
                 'drawing_number', p.drawing_number, 'machine_id', m.id, 'machine_name', m.name,
+                'file_count', (select count(*) from part_files f where f.part_id = p.id),
                 'status', o.status, 'is_mine', o.worker_id = u.id,
                 'started_at', o.started_at, 'updated_at', o.updated_at, 'completed_at', o.completed_at) x
             from part_operations o

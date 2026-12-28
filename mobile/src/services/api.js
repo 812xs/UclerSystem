@@ -85,3 +85,7 @@ export const getActiveOperations = () => rpcAuth('mgmt_active_operations');
 export const getCompletedOperations = () => rpcAuth('mgmt_completed_operations', { p_limit: 100 });
 export const getPartRoute = (partId) => rpcAuth('mgmt_part_route', { p_part_id: partId });
 export const getReport = (from, to) => rpcAuth('mgmt_report', { p_from: from, p_to: to });
+
+// ---------- Parça resimleri ----------
+export const listPartFiles = (partId) => rpcAuth('me_list_part_files', { p_part_id: partId });
+export const getPartFile = (fileId) => rpcAuth('me_get_part_file', { p_file_id: fileId });

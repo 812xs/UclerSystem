@@ -30,4 +30,16 @@ contextBridge.exposeInMainWorld('electronAPI', {
     },
   },
   saveFile: (opts) => ipcRenderer.invoke('file:save', opts),
+  share: {
+    status: () => ipcRenderer.invoke('share:status'),
+    rescan: () => ipcRenderer.invoke('share:rescan'),
+    search: (q) => ipcRenderer.invoke('share:search', q),
+    read: (rel) => ipcRenderer.invoke('share:read', rel),
+    chooseRoot: () => ipcRenderer.invoke('share:chooseRoot'),
+    onStatus: (cb) => {
+      const h = (_e, v) => cb(v);
+      ipcRenderer.on('share:status', h);
+      return () => ipcRenderer.removeListener('share:status', h);
+    },
+  },
 });

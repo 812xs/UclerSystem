@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { ScanModal } from '../../components/Scanner';
+import { PartImageButton } from '../../components/PartImages';
 import { showToast } from '../../components/Toast';
 import { Button, Card, Chip, ConfirmModal, EmptyState, ErrorBanner, FadeIn, IconBadge, PageHeader, Screen, Waiting } from '../../components/ui';
 import { useLoad } from '../../hooks';
@@ -74,7 +75,10 @@ export default function PartsScreen({ navigation, route }) {
                                 {p.status === 'in_progress' && !p.is_mine ? <Text style={[font.small, { color: colors.warning, marginTop: 2 }]}>Başka bir çalışan devraldı</Text> : null}
                                 {canFinish ? <Text style={[font.small, { color: colors.primary, marginTop: 2, fontWeight: '700' }]}>Tamamlamak için dokunun</Text> : null}
                             </View>
-                            <Chip label={statusLabel(p.status)} tone={statusTone(p.status)} />
+                            <View style={{ alignItems: 'flex-end', gap: 8 }}>
+                                <Chip label={statusLabel(p.status)} tone={statusTone(p.status)} />
+                                {p.file_count > 0 ? <PartImageButton partId={p.part_id} /> : null}
+                            </View>
                         </Card>
                     );
                 })}

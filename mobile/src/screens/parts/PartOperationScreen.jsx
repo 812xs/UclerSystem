@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Icon from '../../components/Icon';
+import { PartImages } from '../../components/PartImages';
 import { showToast } from '../../components/Toast';
 import { Button, Card, Chip, EmptyState, ErrorBanner, IconBadge, InfoRow, Screen, SectionTitle } from '../../components/ui';
 import { completeOperation, startPart } from '../../services/api';
@@ -43,6 +44,8 @@ export default function PartOperationScreen({ navigation, route }) {
                     <Text style={font.small}>Resim No: {part.drawing_number}</Text>
                 </View>
             </Card>
+
+            <PartImages partId={part.id} />
 
             {op ? (
                 <Card tone="warning">

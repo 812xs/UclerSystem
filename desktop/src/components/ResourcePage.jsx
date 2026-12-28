@@ -145,11 +145,15 @@ export default function ResourcePage({ cfg, deps = [] }) {
         )}
       </div>
 
-      {modal?.type === 'create' && (
+      {cfg.FormModal && (modal?.type === 'create' || modal?.type === 'edit') && (
+        <cfg.FormModal row={modal.type === 'edit' ? modal.row : null} onClose={() => { setModal(null); reload(); }}
+          onDone={(msg) => { toast(msg, 'success'); setModal(null); reload(); }} />
+      )}
+      {!cfg.FormModal && modal?.type === 'create' && (
         <FormModal title={cfg.addLabel} fields={cfg.createFields} submitLabel="Oluştur" onClose={() => setModal(null)}
           onSubmit={(v) => act(() => cfg.create(v), `${cfg.noun} oluşturuldu.`)} />
       )}
-      {modal?.type === 'edit' && (
+      {!cfg.FormModal && modal?.type === 'edit' && (
         <FormModal title={`${cfg.noun} düzenle`} fields={cfg.editFields(modal.row)} initial={modal.row} submitLabel="Kaydet"
           onClose={() => setModal(null)} onSubmit={(v) => act(() => cfg.update(modal.row, v), 'Değişiklikler kaydedildi.')} />
       )}
