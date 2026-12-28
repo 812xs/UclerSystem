@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Chip, Empty, ErrorBox, Loading, PageHeader, SearchBox, Tabs } from '../components/ui';
 import Modal from '../components/Modal';
+import PartImagesModal from '../components/PartImagesModal';
 import Icon from '../components/Icon';
 import { rpcAuth } from '../lib/api';
 import { useLoad } from '../lib/useLoad';
@@ -36,6 +37,10 @@ export default function ProductionPage() {
   const [route, setRoute] = useState(null);
   const active = useLoad(() => rpcAuth('mgmt_active_operations'), [], 15000);
   const done = useLoad(() => rpcAuth('mgmt_completed_operations', { p_limit: 300 }), [tab], tab === 'done' ? 60000 : 0);
+  const [images, setImages] = useState(null);
+  // Hangi parçanın resmi var: parça listesindeki file_count.
+  const parts = useLoad(() => rpcAuth('mgmt_list_parts'), [], 60000);
+  const withImages = useMemo(() => new Set((parts.data || []).filter((p) => p.file_count > 0).map((p) => p.id)), [parts.data]);
   const cur = tab === 'active' ? active : done;
 
   const rows = useMemo(() => {
@@ -47,7 +52,7 @@ export default function ProductionPage() {
     <div className="page">
       <PageHeader title="Üretim Takibi" subtitle={tab === 'active' ? 'Aktif işler 15 saniyede bir otomatik yenilenir.' : 'Tamamlanan üretimlerin geçmişi.'}>
         <span className="live"><span className="pulse" /> Canlı</span>
-        <button className="btn" onClick={cur.reload}><Icon name="refresh" size={15} /> Yenile</button>
+        <button className="btn" onClick={() => { cur.reload(); parts.reload(); }}><Icon name="refresh" size={15} /> Yenile</button>
       </PageHeader>
       <div className="toolbar">
         <Tabs value={tab} onChange={setTab} tabs={[
@@ -63,7 +68,7 @@ export default function ProductionPage() {
           <table className="table">
             <thead><tr><th>Parça</th><th>Çalışan</th><th>Makina</th>
               {tab === 'active' ? <><th>Başlangıç</th><th>Süre</th><th>Durum</th></> : <><th>Başlangıç</th><th>Bitiş</th><th>Süre</th></>}
-              <th className="right">Rota</th></tr></thead>
+              <th className="right">İşlemler</th></tr></thead>
             <tbody>
               {rows.map((r) => (
                 <tr key={r.id}>
@@ -77,13 +82,17 @@ export default function ProductionPage() {
                   </> : <>
                     <td>{fmtDateTime(r.started_at)}</td><td>{fmtDateTime(r.completed_at)}</td><td>{fmtDuration(r.duration_minutes)}</td>
                   </>}
-                  <td className="right"><button className="btn sm" onClick={() => setRoute(r)}><Icon name="route" size={14} /> Rota</button></td>
+                  <td className="right actions">
+                    {withImages.has(r.part_id) && <button className="btn sm" onClick={() => setImages(r)}><Icon name="image" size={14} /> Resim</button>}
+                    <button className="btn sm" onClick={() => setRoute(r)}><Icon name="route" size={14} /> Rota</button>
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
         )}
       </div>
+      {images && <PartImagesModal partId={images.part_id} title={images.part_name} onClose={() => setImages(null)} />}
       {route && <RouteModal part={route} onClose={() => setRoute(null)} />}
     </div>
   );

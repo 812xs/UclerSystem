@@ -231,3 +231,8 @@ textarea.input { height: auto; padding: 10px 12px; resize: vertical; }
 .draw-saved img { max-width: 100%; max-height: 100%; } .draw-saved figcaption { font-size: 10px; color: var(--muted); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .draw-x { position: absolute; top: -6px; right: -4px; width: 20px; height: 20px; border-radius: 50%; border: 0; background: var(--red); color: #fff; display: grid; place-items: center; cursor: pointer; }
 .draw-busy { margin-right: auto; font-size: 12px; }
+.draw-view-head { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); margin-bottom: 6px; word-break: break-all; }
+.draw-view { height: 58vh; overflow: auto; border: 1px solid var(--border); border-radius: 12px; background: #fff; }
+.draw-view img { width: 100%; height: 100%; object-fit: contain; display: block; cursor: zoom-in; }
+.draw-view.zoom img { width: 220%; height: auto; cursor: zoom-out; }
+.draw-saved figure > button.on { border: 2px solid var(--primary); }
