@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon from '../../components/Icon';
 import { showToast } from '../../components/Toast';
 import { Avatar, Button, Card, Chip, ConfirmModal, Field, IconBadge, InfoRow, Screen, Sheet } from '../../components/ui';
-import { changePassword } from '../../services/api';
+import { changePassword, deleteMyAccount } from '../../services/api';
 import useAuthStore from '../../store/authStore';
 import { colors, font, radius, shadow, space } from '../../theme';
 import { roleLabel, roleRank } from '../../utils/format';
@@ -17,6 +17,7 @@ export default function AccountScreen({ navigation }) {
     const signOut = useAuthStore((s) => s.signOut);
     const [pwOpen, setPwOpen] = useState(false);
     const [logoutOpen, setLogoutOpen] = useState(false);
+    const [deleteOpen, setDeleteOpen] = useState(false);
     const [cur, setCur] = useState('');
     const [next, setNext] = useState('');
     const [again, setAgain] = useState('');
@@ -39,6 +40,14 @@ export default function AccountScreen({ navigation }) {
         showToast('Şifreniz güncellendi.');
         setPwOpen(false);
         setCur(''); setNext(''); setAgain('');
+    };
+
+    const deleteAccount = async () => {
+        setDeleteOpen(false);
+        const { error } = await deleteMyAccount();
+        if (error) return showToast(error, 'error');
+        showToast('Hesabınız silindi.');
+        return signOut(false);
     };
 
     return (
@@ -69,6 +78,7 @@ export default function AccountScreen({ navigation }) {
                 {canAuthorize ? <Menu icon="monitor" tone="success" title="Masaüstü Yetkilendir" sub="QR ile cihaz ekle ve yetkili cihazlar" onPress={() => navigation.navigate('Devices')} /> : null}
                 <Menu icon="key" tone="warning" title="Şifre Değiştir" sub="Hesap şifrenizi güncelleyin" onPress={() => setPwOpen(true)} />
                 <Button title="Çıkış Yap" variant="dangerSoft" icon="logout" onPress={() => setLogoutOpen(true)} style={{ marginTop: space.md }} />
+                <Button title="Hesabımı Sil" variant="outline" small onPress={() => setDeleteOpen(true)} style={{ marginTop: space.sm }} />
             </View>
 
             <Sheet visible={pwOpen} onClose={() => setPwOpen(false)} title="Şifre Değiştir">
@@ -79,6 +89,9 @@ export default function AccountScreen({ navigation }) {
             </Sheet>
             <ConfirmModal visible={logoutOpen} title="Çıkış yap" confirmText="Çıkış Yap" danger
                 message="Oturumunuz kapatılacak. Tekrar giriş yapmanız gerekir." onConfirm={() => signOut(true)} onCancel={() => setLogoutOpen(false)} />
+            <ConfirmModal visible={deleteOpen} title="Hesabımı sil" confirmText="Hesabımı Sil" danger
+                message="Hesabınız silinecek, tüm cihazlardaki oturumlarınız kapanacak. Bu işlem geri alınamaz. Geçmiş iş ve form kayıtları şirket kaydı olarak saklanır."
+                onConfirm={deleteAccount} onCancel={() => setDeleteOpen(false)} />
         </Screen>
     );
 }

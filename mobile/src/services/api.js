@@ -74,6 +74,7 @@ export const createUser = ({ fullName, password, role }) =>
 export const updateUser = ({ id, fullName, role, isActive, newPassword }) =>
     rpcAuth('mgmt_update_user', { p_user_id: id, p_full_name: fullName, p_role: role, p_is_active: isActive, p_new_password: newPassword || null });
 export const deleteUser = (id) => rpcAuth('mgmt_delete_user', { p_user_id: id });
+export const deleteMyAccount = () => rpcAuth('me_delete_account');
 export const listAllMachines = () => rpcAuth('mgmt_list_machines');
 export const createMachine = (name, area) => rpcAuth('mgmt_create_machine', { p_name: name, p_area: area });
 export const updateMachine = (id, name, area, isActive) =>

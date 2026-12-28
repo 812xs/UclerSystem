@@ -134,13 +134,27 @@ begin
             raise exception 'UCLER:Bu kullanıcıyı silme yetkiniz yok.';
         end if;
     end if;
-    perform _keep_one_admin(t);
+    perform _delete_user(t);
+end $$;
 
+create or replace function _delete_user(t users)
+returns void language plpgsql security definer
+set search_path = public, extensions as $$
+begin
+    perform _keep_one_admin(t);
     update users set is_active = false, deleted_at = now(),
         password_hash = crypt(gen_random_uuid()::text, gen_salt('bf', 8))
         where id = t.id;
     delete from app_sessions where user_id = t.id;
     update authorized_devices set revoked_at = now() where owner_id = t.id and revoked_at is null;
+end $$;
+
+-- Her kullanıcı kendi hesabını silebilir (App Store kuralı).
+create or replace function me_delete_account(p_token text)
+returns void language plpgsql security definer
+set search_path = public, extensions as $$
+begin
+    perform _delete_user(_session_user(p_token));
 end $$;
 
 -- ---------- Makinalar ----------
