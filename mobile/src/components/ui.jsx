@@ -22,7 +22,10 @@ export function FadeIn({ children, delay = 0, duration = 450, distance = 10, sty
 }
 
 /** Kaydırılabilir ekran iskeleti: klavye, yenileme, güvenli alan. */
-export function Screen({ children, refreshing, onRefresh, scroll = true, padded = true, style, contentStyle }) {
+/**
+ * ready=false iken hiçbir içerik/şablon çizilmez; hazır olunca tüm ekran tek parça olarak belirir.
+ */
+export function Screen({ children, refreshing, onRefresh, scroll = true, padded = true, style, contentStyle, ready = true, animate = true }) {
     // Ekrana geri dönüldüğünde kaydırma konumu korunur (başa atmaz).
     const nav = useContext(NavigationContext);
     const scrollRef = useRef(null);
@@ -52,9 +55,19 @@ export function Screen({ children, refreshing, onRefresh, scroll = true, padded 
     );
     return (
         <KeyboardAvoidingView style={[styles.screen, style]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-            {body}
+            {!ready ? <Waiting /> : animate ? <FadeIn style={styles.flex}>{body}</FadeIn> : body}
         </KeyboardAvoidingView>
     );
+}
+
+/** Veri beklenirken boş zemin; yalnızca uzun sürerse dönen simge. */
+export function Waiting() {
+    const [slow, setSlow] = useState(false);
+    useEffect(() => {
+        const t = setTimeout(() => setSlow(true), 700);
+        return () => clearTimeout(t);
+    }, []);
+    return <View style={styles.flex}>{slow ? <Loader /> : null}</View>;
 }
 
 /** Üst başlık bandı (Ana Sayfa/Makinalarım/Parçalarım gibi sekme ekranları için). */
@@ -71,14 +84,16 @@ export function PageHeader({ title, subtitle, right }) {
     );
 }
 
-export function Card({ children, style, onPress, tone, animate = true }) {
+export function Card({ children, style, onPress, tone }) {
     const toneStyle = tone ? { borderLeftWidth: 4, borderLeftColor: colors[tone] } : null;
-    const inner = onPress ? (
-        <Pressable onPress={onPress} style={({ pressed }) => [styles.card, toneStyle, style, pressed && { opacity: 0.85, transform: [{ scale: 0.99 }] }]}>
-            {children}
-        </Pressable>
-    ) : <View style={[styles.card, toneStyle, style]}>{children}</View>;
-    return animate ? <FadeIn>{inner}</FadeIn> : inner;
+    if (onPress) {
+        return (
+            <Pressable onPress={onPress} style={({ pressed }) => [styles.card, toneStyle, style, pressed && { opacity: 0.85, transform: [{ scale: 0.99 }] }]}>
+                {children}
+            </Pressable>
+        );
+    }
+    return <View style={[styles.card, toneStyle, style]}>{children}</View>;
 }
 
 export function SectionTitle({ children, action, onAction }) {
@@ -202,21 +217,6 @@ export function Loader({ text }) {
     );
 }
 
-/** Yükleniyor iskeleti */
-export function Skeleton({ height = 72, style }) {
-    const a = useRef(new Animated.Value(0.4)).current;
-    React.useEffect(() => {
-        const loop = Animated.loop(Animated.sequence([
-            Animated.timing(a, { toValue: 1, duration: 700, useNativeDriver: true }),
-            Animated.timing(a, { toValue: 0.4, duration: 700, useNativeDriver: true }),
-        ]));
-        loop.start();
-        return () => loop.stop();
-    }, [a]);
-    return <Animated.View style={[{ height, borderRadius: radius.lg, backgroundColor: '#E3ECF8', opacity: a, marginBottom: space.md }, style]} />;
-}
-export const SkeletonList = ({ count = 3, height }) => <View>{Array.from({ length: count }).map((_, i) => <Skeleton key={i} height={height} />)}</View>;
-
 export function ErrorBanner({ message, onRetry }) {
     if (!message) return null;
     return (
@@ -234,11 +234,13 @@ export function Sheet({ visible, onClose, title, children }) {
     return (
         <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
             <Pressable style={styles.backdrop} onPress={onClose} />
-            <View style={[styles.sheet, { paddingBottom: insets.bottom + 16 }]}>
-                <View style={styles.grabber} />
-                {title ? <Text style={[font.h2, { marginBottom: space.md }]}>{title}</Text> : null}
-                {children}
-            </View>
+            <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ maxHeight: '88%' }}>
+                <View style={[styles.sheet, { paddingBottom: insets.bottom + 16, flexShrink: 1 }]}>
+                    <View style={styles.grabber} />
+                    {title ? <Text style={[font.h2, { marginBottom: space.md }]}>{title}</Text> : null}
+                    <ScrollView keyboardShouldPersistTaps="handled" style={{ flexGrow: 0 }}>{children}</ScrollView>
+                </View>
+            </KeyboardAvoidingView>
         </Modal>
     );
 }

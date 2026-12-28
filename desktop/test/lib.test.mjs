@@ -29,13 +29,15 @@ const rep = { from: '2026-12-21', to: '2026-12-27', totals: { ops_started: 1, op
 assert.ok(reportToRows(rep, 'T').some((r) => r[0] === 'Makina Arızası'));
 
 // Roller
-assert.deepEqual(assignableRoles('founder'), ['developer', 'manager', 'tech_office', 'worker']);
-assert.deepEqual(assignableRoles('manager', { includeWorker: false }), ['tech_office']);
-assert.deepEqual(assignableRoles('tech_office'), ['worker']);
+const ALL = ['founder', 'developer', 'tech_office', 'manager', 'worker'];
+for (const top of ['founder', 'developer', 'tech_office']) {
+  assert.deepEqual(assignableRoles(top), ALL);
+  assert.ok(canManageStaff(top) && canUseDesktop(top));
+  assert.ok(canEditUser({ id: 1, role: top }, { id: 2, role: 'founder' }));
+}
+assert.deepEqual(assignableRoles('manager'), ['worker']);
 assert.deepEqual(assignableRoles('worker'), []);
-assert.ok(canManageStaff('manager') && !canManageStaff('tech_office'));
-assert.ok(canUseDesktop('tech_office') && !canUseDesktop('worker'));
-assert.ok(canEditUser({ id: 1, role: 'developer' }, { id: 2, role: 'manager' }));
-assert.ok(!canEditUser({ id: 1, role: 'developer' }, { id: 2, role: 'founder' }));
-assert.ok(!canEditUser({ id: 1, role: 'manager' }, { id: 1, role: 'manager' }));
+assert.ok(!canUseDesktop('worker'));
+assert.ok(!canEditUser({ id: 1, role: 'manager' }, { id: 2, role: 'tech_office' }));
+assert.ok(!canEditUser({ id: 1, role: 'founder' }, { id: 1, role: 'founder' }));
 console.log('lib testleri geçti');

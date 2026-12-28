@@ -31,7 +31,7 @@ export const shadow = Platform.select({
         shadowRadius: 14,
         shadowOffset: { width: 0, height: 6 },
     },
-    default: { elevation: 3, shadowColor: '#0956C7' },
+    default: {}, // Android: elevation solma animasyonunda gri kutu gösteriyor
 });
 
 export const font = {

@@ -61,3 +61,27 @@ export async function authorizeDevice(qrData) {
 }
 export const listDevices = () => rpcAuth('device_list');
 export const removeDevice = (id) => rpcAuth('device_remove', { p_device_id: id });
+
+// ---------- Yönetim (rütbe >= 50) ----------
+export const getAdminDashboard = () => rpcAuth('mgmt_dashboard');
+export const getPendingCounts = () => rpcAuth('mgmt_pending_forms');
+export const listForms = (type, status) => rpcAuth('mgmt_list_forms', { p_type: type, p_status: status || null, p_limit: 200 });
+export const reviewForm = (type, id, decision, note) =>
+    rpcAuth('mgmt_review_form', { p_type: type, p_id: id, p_decision: decision, p_note: note || null });
+export const listUsers = (scope) => rpcAuth('mgmt_list_users', { p_scope: scope });
+export const createUser = ({ fullName, password, role }) =>
+    rpcAuth('mgmt_create_user', { p_full_name: fullName, p_password: password, p_role: role });
+export const updateUser = ({ id, fullName, role, isActive, newPassword }) =>
+    rpcAuth('mgmt_update_user', { p_user_id: id, p_full_name: fullName, p_role: role, p_is_active: isActive, p_new_password: newPassword || null });
+export const listAllMachines = () => rpcAuth('mgmt_list_machines');
+export const createMachine = (name, area) => rpcAuth('mgmt_create_machine', { p_name: name, p_area: area });
+export const updateMachine = (id, name, area, isActive) =>
+    rpcAuth('mgmt_update_machine', { p_machine_id: id, p_name: name, p_area: area, p_is_active: isActive });
+export const listAllParts = () => rpcAuth('mgmt_list_parts');
+export const createPart = (name, drawingNumber) => rpcAuth('mgmt_create_part', { p_name: name, p_drawing_number: drawingNumber });
+export const updatePart = (id, name, drawingNumber, isActive) =>
+    rpcAuth('mgmt_update_part', { p_part_id: id, p_name: name, p_drawing_number: drawingNumber, p_is_active: isActive });
+export const getActiveOperations = () => rpcAuth('mgmt_active_operations');
+export const getCompletedOperations = () => rpcAuth('mgmt_completed_operations', { p_limit: 100 });
+export const getPartRoute = (partId) => rpcAuth('mgmt_part_route', { p_part_id: partId });
+export const getReport = (from, to) => rpcAuth('mgmt_report', { p_from: from, p_to: to });

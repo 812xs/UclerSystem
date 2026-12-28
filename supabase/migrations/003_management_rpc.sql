@@ -2,10 +2,10 @@
 -- Üçler Makina - 003: Yönetim (mgmt_*) ve cihaz (device_*) fonksiyonları
 --
 -- Yetki seviyeleri (_role_rank):
---   Kurucu 100 · Geliştirici 90 · Müdür 70 · Teknik Ofis 50 · Çalışan 10
+--   Kurucu = Geliştirici = Teknik Ofis 100 (tam yetki) · Müdür 70 · Çalışan 10
 --   >= 50  : masaüstü paneli, makina/parça/form/rapor/çalışan yönetimi
 --   >= 70  : "Yetkili Yönetimi" (çalışan dışı roller) ve tüm cihazları görme
---   Bir kullanıcı yalnızca KENDİSİNDEN DÜŞÜK rütbeli kullanıcıları yönetebilir.
+--   Tam yetkililer herkesi; diğerleri yalnızca KENDİSİNDEN DÜŞÜK rütbeyi yönetebilir.
 -- =====================================================================
 
 -- ---------- Kullanıcılar (Çalışan / Yetkili Yönetimi) ----------
@@ -37,7 +37,7 @@ begin
     if r <> 'worker' and _role_rank(c.role) < 70 then
         raise exception 'UCLER:Yetkili hesabı oluşturma yetkiniz yok.';
     end if;
-    if _role_rank(r) >= _role_rank(c.role) then
+    if not _can_manage(c.role, r) then
         raise exception 'UCLER:Kendi rolünüzle aynı veya daha yüksek rolde kullanıcı oluşturamazsınız.';
     end if;
     if v_name = '' then raise exception 'UCLER:Ad soyad boş olamaz.'; end if;
@@ -66,7 +66,7 @@ begin
     select * into t from users where id = p_user_id for update;
     if not found then raise exception 'UCLER:Kullanıcı bulunamadı.'; end if;
     if t.id = c.id then raise exception 'UCLER:Kendi hesabınızı buradan düzenleyemezsiniz.'; end if;
-    if _role_rank(t.role) >= _role_rank(c.role) then
+    if not _can_manage(c.role, t.role) then
         raise exception 'UCLER:Bu kullanıcıyı düzenleme yetkiniz yok.';
     end if;
     begin r := coalesce(p_role, t.role::text)::user_role;
@@ -74,7 +74,7 @@ begin
     if (t.role <> 'worker' or r <> 'worker') and _role_rank(c.role) < 70 then
         raise exception 'UCLER:Yetkili hesaplarını düzenleme yetkiniz yok.';
     end if;
-    if _role_rank(r) >= _role_rank(c.role) then
+    if not _can_manage(c.role, r) then
         raise exception 'UCLER:Kendi rolünüzle aynı veya daha yüksek bir rol atayamazsınız.';
     end if;
     if v_name = '' then raise exception 'UCLER:Ad soyad boş olamaz.'; end if;

@@ -2,7 +2,7 @@ import React, { useCallback, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { ScanModal } from '../../components/Scanner';
 import { showToast } from '../../components/Toast';
-import { Button, Card, Chip, ConfirmModal, EmptyState, ErrorBanner, IconBadge, Screen, SkeletonList } from '../../components/ui';
+import { Button, Card, Chip, ConfirmModal, EmptyState, ErrorBanner, IconBadge, Screen } from '../../components/ui';
 import { useLoad } from '../../hooks';
 import { authorizeDevice, listDevices, removeDevice } from '../../services/api';
 import { colors, font } from '../../theme';
@@ -34,7 +34,7 @@ export default function DevicesScreen() {
     };
 
     return (
-        <Screen refreshing={refreshing} onRefresh={refresh}>
+        <Screen ready={!loading} refreshing={refreshing} onRefresh={refresh}>
             <Card style={{ backgroundColor: colors.primarySoft, borderColor: colors.primarySoft }}>
                 <Text style={font.h3}>Nasıl çalışır?</Text>
                 <Text style={[font.small, { marginTop: 6, lineHeight: 19 }]}>
@@ -44,7 +44,7 @@ export default function DevicesScreen() {
             <Button title="QR Okut ve Yetkilendir" icon="qr" onPress={() => setScanning(true)} style={{ marginVertical: 14 }} />
             <ErrorBanner message={error} onRetry={reload} />
             <Text style={[font.h3, { marginBottom: 12 }]}>Yetkili Cihazlar</Text>
-            {loading ? <SkeletonList count={2} /> : data.length === 0
+            {data.length === 0
                 ? <EmptyState icon="monitor" title="Yetkili cihaz yok" text="Henüz bir masaüstü cihazı yetkilendirilmedi." />
                 : data.map((d) => (
                     <Card key={d.id} style={styles.row} onPress={() => setRemoving(d)}>

@@ -1,7 +1,7 @@
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Platform, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -19,7 +19,15 @@ import HomeScreen from '../screens/home/HomeScreen';
 import MachinesScreen from '../screens/machines/MachinesScreen';
 import PartOperationScreen from '../screens/parts/PartOperationScreen';
 import PartsScreen from '../screens/parts/PartsScreen';
+import ApprovalsScreen from '../screens/manage/ApprovalsScreen';
+import AssetsScreen from '../screens/manage/AssetsScreen';
+import ManageHomeScreen from '../screens/manage/ManageHomeScreen';
+import ProductionScreen from '../screens/manage/ProductionScreen';
+import ReportsScreen from '../screens/manage/ReportsScreen';
+import StaffScreen from '../screens/manage/StaffScreen';
 import useAuthStore from '../store/authStore';
+import usePendingStore, { refreshPending } from '../store/pendingStore';
+import { isManager } from '../utils/format';
 import { colors } from '../theme';
 
 const Tab = createBottomTabNavigator();
@@ -68,10 +76,31 @@ function AccountStack() {
     );
 }
 
-const TAB_ICONS = { 'Ana Sayfa': 'home', 'Makinalarım': 'cog', 'Parçalarım': 'box', 'Hesabım': 'user' };
+function ManageStack() {
+    return (
+        <Stack.Navigator screenOptions={stackOptions}>
+            <Stack.Screen name="ManageHome" component={ManageHomeScreen} options={{ headerShown: false }} />
+            <Stack.Screen name="Approvals" component={ApprovalsScreen} options={{ title: 'Form Onayları' }} />
+            <Stack.Screen name="Production" component={ProductionScreen} options={{ title: 'Üretim Takibi' }} />
+            <Stack.Screen name="Staff" component={StaffScreen} options={{ title: 'Personel' }} />
+            <Stack.Screen name="Assets" component={AssetsScreen} options={{ title: 'Makinalar ve Parçalar' }} />
+            <Stack.Screen name="Reports" component={ReportsScreen} options={{ title: 'Raporlar' }} />
+        </Stack.Navigator>
+    );
+}
+
+const TAB_ICONS = { 'Ana Sayfa': 'home', 'Makinalarım': 'cog', 'Parçalarım': 'box', 'Yönetim': 'shield', 'Hesabım': 'user' };
 
 function Tabs() {
     const insets = useSafeAreaInsets();
+    const manager = useAuthStore((s) => isManager(s.user?.role));
+    const pending = usePendingStore((s) => s.total);
+    useEffect(() => {
+        if (!manager) return undefined;
+        refreshPending();
+        const t = setInterval(refreshPending, 15000);
+        return () => clearInterval(t);
+    }, [manager]);
     return (
         <Tab.Navigator
             screenOptions={({ route }) => ({
@@ -94,6 +123,7 @@ function Tabs() {
             <Tab.Screen name="Ana Sayfa" component={HomeStack} />
             <Tab.Screen name="Makinalarım" component={MachinesScreen} />
             <Tab.Screen name="Parçalarım" component={PartsStack} />
+            {manager ? <Tab.Screen name="Yönetim" component={ManageStack} options={{ tabBarBadge: pending || undefined }} /> : null}
             <Tab.Screen name="Hesabım" component={AccountStack} />
         </Tab.Navigator>
     );

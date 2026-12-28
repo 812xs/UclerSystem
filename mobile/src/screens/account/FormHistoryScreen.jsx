@@ -1,7 +1,7 @@
 import React, { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { FormRow } from '../../components/FormCards';
-import { EmptyState, ErrorBanner, Screen, SkeletonList } from '../../components/ui';
+import { EmptyState, ErrorBanner, Screen } from '../../components/ui';
 import { useLoad } from '../../hooks';
 import { getMyForms } from '../../services/api';
 import { colors, radius } from '../../theme';
@@ -14,7 +14,7 @@ export default function FormHistoryScreen() {
     const [filter, setFilter] = useState('all');
     const list = data.filter((f) => filter === 'all' || f.type === filter);
     return (
-        <Screen refreshing={refreshing} onRefresh={refresh}>
+        <Screen ready={!loading} refreshing={refreshing} onRefresh={refresh}>
             <View style={styles.filters}>
                 {FILTERS.map(([key, label]) => (
                     <Pressable key={key} onPress={() => setFilter(key)} style={[styles.filter, filter === key && styles.on]}>
@@ -23,7 +23,7 @@ export default function FormHistoryScreen() {
                 ))}
             </View>
             <ErrorBanner message={error} onRetry={reload} />
-            {loading ? <SkeletonList count={4} /> : list.length === 0
+            {list.length === 0
                 ? <EmptyState icon="file" title="Form bulunamadı" text="Gönderdiğiniz formlar burada listelenir." />
                 : list.map((f) => <FormRow key={`${f.type}${f.id}`} item={f} />)}
         </Screen>

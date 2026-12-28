@@ -15,7 +15,7 @@ assert.match(parseQr(dev, 'M').error, /cihaz QR/);
 assert.equal(formatDate('2026-12-21'), '21 Aralık 2026');
 assert.equal(toIsoDate(fromIsoDate('2026-01-05')), '2026-01-05');
 assert.equal(timeAgo('2026-12-21T10:00:00Z', Date.parse('2026-12-21T12:10:00Z')), '2 sa önce');
-assert.equal(roleRank('tech_office'), 50);
+assert.equal(roleRank('tech_office'), 100);
 assert.equal(greeting(new Date(2026, 0, 1, 9)), 'Günaydın');
 console.log('utils tests OK');
 

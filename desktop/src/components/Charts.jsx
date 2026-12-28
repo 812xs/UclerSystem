@@ -17,7 +17,7 @@ export function DayBars({ labels, started, completed, height = 240 }) {
           { label: 'Tamamlanan', data: completed, backgroundColor: '#1677FF', borderRadius: 6, maxBarThickness: 26 },
         ] }}
         options={{
-          maintainAspectRatio: false, animation: { duration: 500 },
+          maintainAspectRatio: false, animation: false,
           plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8 } } },
           scales: { y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#EDF2FA' } }, x: { grid: { display: false } } },
         }}

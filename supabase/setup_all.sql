@@ -17,7 +17,7 @@ begin
         join pg_namespace n on n.oid = p.pronamespace
         where n.nspname = 'public'
           and p.prokind = 'f'
-          and p.proname ~ '^(app|me|mgmt|device|desktop)_|^_(role_rank|is_desktop_role|d|hours|sha|pw_match|pw_taken|user_json|session_user|require_rank|create_session)$'
+          and p.proname ~ '^(app|me|mgmt|device|desktop)_|^_(can_manage|role_rank|is_desktop_role|d|hours|sha|pw_match|pw_taken|user_json|session_user|require_rank|create_session)$'
     loop
         execute 'drop function if exists ' || r.sig || ' cascade';
     end loop;
@@ -281,11 +281,18 @@ alter table login_attempts      enable row level security;
 create or replace function _role_rank(r user_role) returns int
 language sql immutable as $$
     select case r
+        -- Kurucu, Geliştirici ve Teknik Ofis eşit (tam) yetkilidir.
         when 'founder'     then 100
-        when 'developer'   then 90
+        when 'developer'   then 100
+        when 'tech_office' then 100
         when 'manager'     then 70
-        when 'tech_office' then 50
         else 10 end;
+$$;
+
+-- Tam yetkililer herkesi (birbirleri dahil) yönetir; diğerleri yalnızca kendinden düşük rütbeyi.
+create or replace function _can_manage(me user_role, other user_role) returns boolean
+language sql immutable as $$
+    select _role_rank(me) >= 100 or _role_rank(other) < _role_rank(me);
 $$;
 
 -- Masaüstüne girebilen roller: Kurucu / Müdür / Geliştirici / Teknik Ofis
@@ -774,10 +781,10 @@ end $$;
 -- Üçler Makina - 003: Yönetim (mgmt_*) ve cihaz (device_*) fonksiyonları
 --
 -- Yetki seviyeleri (_role_rank):
---   Kurucu 100 · Geliştirici 90 · Müdür 70 · Teknik Ofis 50 · Çalışan 10
+--   Kurucu = Geliştirici = Teknik Ofis 100 (tam yetki) · Müdür 70 · Çalışan 10
 --   >= 50  : masaüstü paneli, makina/parça/form/rapor/çalışan yönetimi
 --   >= 70  : "Yetkili Yönetimi" (çalışan dışı roller) ve tüm cihazları görme
---   Bir kullanıcı yalnızca KENDİSİNDEN DÜŞÜK rütbeli kullanıcıları yönetebilir.
+--   Tam yetkililer herkesi; diğerleri yalnızca KENDİSİNDEN DÜŞÜK rütbeyi yönetebilir.
 -- =====================================================================
 
 -- ---------- Kullanıcılar (Çalışan / Yetkili Yönetimi) ----------
@@ -809,7 +816,7 @@ begin
     if r <> 'worker' and _role_rank(c.role) < 70 then
         raise exception 'UCLER:Yetkili hesabı oluşturma yetkiniz yok.';
     end if;
-    if _role_rank(r) >= _role_rank(c.role) then
+    if not _can_manage(c.role, r) then
         raise exception 'UCLER:Kendi rolünüzle aynı veya daha yüksek rolde kullanıcı oluşturamazsınız.';
     end if;
     if v_name = '' then raise exception 'UCLER:Ad soyad boş olamaz.'; end if;
@@ -838,7 +845,7 @@ begin
     select * into t from users where id = p_user_id for update;
     if not found then raise exception 'UCLER:Kullanıcı bulunamadı.'; end if;
     if t.id = c.id then raise exception 'UCLER:Kendi hesabınızı buradan düzenleyemezsiniz.'; end if;
-    if _role_rank(t.role) >= _role_rank(c.role) then
+    if not _can_manage(c.role, t.role) then
         raise exception 'UCLER:Bu kullanıcıyı düzenleme yetkiniz yok.';
     end if;
     begin r := coalesce(p_role, t.role::text)::user_role;
@@ -846,7 +853,7 @@ begin
     if (t.role <> 'worker' or r <> 'worker') and _role_rank(c.role) < 70 then
         raise exception 'UCLER:Yetkili hesaplarını düzenleme yetkiniz yok.';
     end if;
-    if _role_rank(r) >= _role_rank(c.role) then
+    if not _can_manage(c.role, r) then
         raise exception 'UCLER:Kendi rolünüzle aynı veya daha yüksek bir rol atayamazsınız.';
     end if;
     if v_name = '' then raise exception 'UCLER:Ad soyad boş olamaz.'; end if;

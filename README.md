@@ -23,13 +23,13 @@ QR tabanlı üretim / çalışan / form yönetim sistemi.
 
 | Rol | Mobil | Masaüstü | Kullanıcı yönetimi |
 |---|---|---|---|
-| Kurucu | ✔ | ✔ | Çalışan + Yetkili |
-| Geliştirici | ✔ | ✔ | Çalışan + Yetkili (daha düşük roller) |
-| Müdür | ✔ | ✔ | Çalışan + Yetkili (daha düşük roller) |
-| Teknik Ofis | ✔ | ✔ | Yalnız Çalışan |
+| Kurucu | ✔ | ✔ | Çalışan + Yetkili (tam yetki) |
+| Geliştirici | ✔ | ✔ | Çalışan + Yetkili (tam yetki) |
+| Müdür | ✔ | ✔ | Yalnız Çalışan |
+| Teknik Ofis | ✔ | ✔ | Çalışan + Yetkili (tam yetki) |
 | Çalışan | ✔ | ✘ | — |
 
-Kullanıcı, kendinden düşük rütbeli rolleri yönetir. Kullanıcı/makina/parça kayıtları silinmez,
+Kurucu, Geliştirici ve Teknik Ofis eşit (tam) yetkilidir; diğerleri yalnızca kendinden düşük rütbeyi yönetir. Kullanıcı/makina/parça kayıtları silinmez,
 pasife alınır; QR kodları hiçbir zaman değişmez (veritabanı tetikleyicileriyle zorlanır).
 
 ## Giriş

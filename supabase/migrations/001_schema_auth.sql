@@ -249,11 +249,18 @@ alter table login_attempts      enable row level security;
 create or replace function _role_rank(r user_role) returns int
 language sql immutable as $$
     select case r
+        -- Kurucu, Geliştirici ve Teknik Ofis eşit (tam) yetkilidir.
         when 'founder'     then 100
-        when 'developer'   then 90
+        when 'developer'   then 100
+        when 'tech_office' then 100
         when 'manager'     then 70
-        when 'tech_office' then 50
         else 10 end;
+$$;
+
+-- Tam yetkililer herkesi (birbirleri dahil) yönetir; diğerleri yalnızca kendinden düşük rütbeyi.
+create or replace function _can_manage(me user_role, other user_role) returns boolean
+language sql immutable as $$
+    select _role_rank(me) >= 100 or _role_rank(other) < _role_rank(me);
 $$;
 
 -- Masaüstüne girebilen roller: Kurucu / Müdür / Geliştirici / Teknik Ofis

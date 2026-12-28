@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FormRow } from '../../components/FormCards';
 import Icon from '../../components/Icon';
-import { Avatar, Card, Chip, EmptyState, ErrorBanner, IconBadge, Screen, SectionTitle, SkeletonList } from '../../components/ui';
+import { Avatar, Card, Chip, EmptyState, ErrorBanner, IconBadge, Screen, SectionTitle } from '../../components/ui';
 import { useLoad } from '../../hooks';
 import { getDashboard, getMyMachines } from '../../services/api';
 import useAuthStore from '../../store/authStore';
@@ -44,7 +44,7 @@ export default function HomeScreen({ navigation }) {
     const recent = data?.recent_forms || [];
 
     return (
-        <Screen refreshing={refreshing} onRefresh={refresh} padded={false}>
+        <Screen ready={!loading && !machinesLoading} refreshing={refreshing} onRefresh={refresh} padded={false}>
             <View style={[styles.hero, { paddingTop: insets.top + 16 }]}>
                 <View style={styles.heroTop}>
                     <Avatar name={user?.full_name} size={50} />
@@ -73,14 +73,16 @@ export default function HomeScreen({ navigation }) {
                         </Pressable>
                     ))}
                 </View>
-                <View style={styles.formRow}>
-                    {FORM_ACTIONS.map((a) => (
-                        <Pressable key={a.key} style={({ pressed }) => [styles.formBtn, pressed && { opacity: 0.8 }]} onPress={() => open(a.key)}>
-                            <View style={[styles.formIcon, { backgroundColor: a.tone + '1A' }]}><Icon name={a.icon} size={20} color={a.tone} /></View>
-                            <Text style={styles.formText} numberOfLines={2}>{a.label}</Text>
-                        </Pressable>
-                    ))}
-                </View>
+                {[FORM_ACTIONS.slice(0, 2), FORM_ACTIONS.slice(2)].map((row, i) => (
+                    <View key={i} style={styles.formRow}>
+                        {row.map((a) => (
+                            <Pressable key={a.key} style={({ pressed }) => [styles.formBtn, pressed && { opacity: 0.8 }]} onPress={() => open(a.key)}>
+                                <View style={[styles.formIcon, { backgroundColor: a.tone + '1A' }]}><Icon name={a.icon} size={20} color={a.tone} /></View>
+                                <Text style={styles.formText} numberOfLines={1}>{a.label}</Text>
+                            </Pressable>
+                        ))}
+                    </View>
+                ))}
 
                 {data?.pending_forms > 0 ? (
                     <Card tone="warning" style={styles.pending}>
@@ -93,7 +95,7 @@ export default function HomeScreen({ navigation }) {
                 ) : null}
 
                 <SectionTitle action={jobs.length ? 'Tümü' : undefined} onAction={() => navigation.navigate('Parçalarım')}>Devam Eden İşlerim</SectionTitle>
-                {loading ? <SkeletonList count={2} /> : jobs.length === 0 ? (
+                {jobs.length === 0 ? (
                     <Card><EmptyState icon="box" title="Aktif işiniz yok" text="Bir parçanın QR kodunu okutarak işe başlayabilirsiniz." /></Card>
                 ) : jobs.map((j) => (
                     <Card key={j.operation_id} tone="primary" onPress={() => navigation.navigate('Parçalarım')} style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
@@ -108,7 +110,7 @@ export default function HomeScreen({ navigation }) {
                 ))}
 
                 <SectionTitle action={(machineData || []).length ? 'Tümü' : undefined} onAction={() => navigation.navigate('Makinalarım')}>Makinalarım</SectionTitle>
-                {machinesLoading && !machineData ? <SkeletonList count={2} /> : machines.length === 0 ? (
+                {machines.length === 0 ? (
                     <Card><EmptyState icon="cog" title="Henüz makina eklemediniz" text="Makina QR kodunu okutarak listenize ekleyin." /></Card>
                 ) : machines.map((m) => (
                     <Card key={m.id} onPress={() => navigation.navigate('Makinalarım')} style={styles.compactRow}>
@@ -122,7 +124,7 @@ export default function HomeScreen({ navigation }) {
                 ))}
 
                 <SectionTitle action={recent.length ? 'Geçmiş' : undefined} onAction={() => navigation.navigate('Hesabım', { screen: 'FormHistory' })}>Son Formlarım</SectionTitle>
-                {loading ? <SkeletonList count={2} /> : recent.length === 0 ? (
+                {recent.length === 0 ? (
                     <Card><EmptyState icon="file" title="Henüz form yok" text="Gönderdiğiniz mesai, izin ve durum bildirimleri burada görünür." /></Card>
                 ) : recent.map((f) => <FormRow key={`${f.type}${f.id}`} item={f} />)}
             </View>
@@ -152,10 +154,10 @@ const styles = StyleSheet.create({
     scanRow: { flexDirection: 'row', gap: 10, marginBottom: 10 },
     scanBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 13, borderRadius: radius.lg, ...shadow },
     scanText: { color: colors.white, fontSize: 14, fontWeight: '800' },
-    formRow: { flexDirection: 'row', gap: 8, marginBottom: space.md },
-    formBtn: { flex: 1, backgroundColor: colors.surface, borderRadius: radius.lg, paddingVertical: 10, paddingHorizontal: 4, borderWidth: 1, borderColor: colors.border, alignItems: 'center', gap: 6 },
-    formIcon: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-    formText: { textAlign: 'center', fontSize: 11.5, fontWeight: '700', color: colors.text },
+    formRow: { flexDirection: 'row', gap: 10, marginBottom: 10 },
+    formBtn: { flex: 1, flexDirection: 'row', backgroundColor: colors.surface, borderRadius: radius.lg, paddingVertical: 10, paddingHorizontal: 12, borderWidth: 1, borderColor: colors.border, alignItems: 'center', gap: 10 },
+    formIcon: { width: 36, height: 36, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
+    formText: { flex: 1, fontSize: 13.5, fontWeight: '700', color: colors.text },
     compactRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
     pending: { flexDirection: 'row', gap: 12, alignItems: 'center' },
 });

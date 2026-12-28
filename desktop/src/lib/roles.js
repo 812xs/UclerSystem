@@ -5,19 +5,21 @@ export const ROLE_LABELS = {
   tech_office: 'Teknik Ofis',
   worker: 'Çalışan',
 };
-export const ROLE_RANK = { founder: 100, developer: 90, manager: 70, tech_office: 50, worker: 10 };
+export const ROLE_RANK = { founder: 100, developer: 100, manager: 70, tech_office: 100, worker: 10 };
 
 export const rank = (role) => ROLE_RANK[role] ?? 0;
 export const roleLabel = (role) => ROLE_LABELS[role] || role;
+/** Kurucu, Geliştirici ve Teknik Ofis: eşit, tam yetki. */
+const outranks = (me, other) => rank(me) >= 100 || rank(other) < rank(me);
 /** Masaüstü paneline girebilir mi (Kurucu/Müdür/Geliştirici/Teknik Ofis). */
 export const canUseDesktop = (role) => rank(role) >= 50;
 /** Yetkili Yönetimi yalnızca rütbe >= 70. */
 export const canManageStaff = (role) => rank(role) >= 70;
-/** Kullanıcının atayabileceği roller: yalnızca kendinden düşük rütbeliler. */
+/** Kullanıcının atayabileceği roller: tam yetkililer hepsini, diğerleri kendinden düşükleri. */
 export function assignableRoles(myRole, { includeWorker = true } = {}) {
   return Object.keys(ROLE_RANK)
-    .filter((r) => rank(r) < rank(myRole) && (includeWorker || r !== 'worker'))
+    .filter((r) => outranks(myRole, r) && (includeWorker || r !== 'worker'))
     .sort((a, b) => rank(b) - rank(a));
 }
 /** Hedef kullanıcı düzenlenebilir mi (kendinden düşük rütbe ve kendisi değil). */
-export const canEditUser = (me, target) => !!me && target.id !== me.id && rank(target.role) < rank(me.role);
+export const canEditUser = (me, target) => !!me && target.id !== me.id && outranks(me.role, target.role);

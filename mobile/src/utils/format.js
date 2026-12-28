@@ -5,7 +5,7 @@ export const ROLE_LABELS = {
     tech_office: 'Teknik Ofis',
     worker: 'Çalışan',
 };
-const RANKS = { founder: 100, developer: 90, manager: 70, tech_office: 50, worker: 10 };
+const RANKS = { founder: 100, developer: 100, manager: 70, tech_office: 100, worker: 10 };
 export const roleLabel = (r) => ROLE_LABELS[r] || r || '';
 export const roleRank = (r) => RANKS[r] ?? 0;
 
@@ -75,3 +75,10 @@ export function greeting(date = new Date()) {
 }
 
 export const firstName = (full) => String(full || '').trim().split(/\s+/)[0] || '';
+
+export const isManager = (role) => roleRank(role) >= 50;
+/** Atanabilecek roller: tam yetkililer (100) hepsini, diğerleri yalnızca kendinden düşükleri. */
+export const assignableRoles = (myRole) => ['founder', 'developer', 'tech_office', 'manager', 'worker']
+    .filter((r) => roleRank(myRole) >= 100 || roleRank(r) < roleRank(myRole));
+export const canEditUser = (me, target) =>
+    !!me && target.id !== me.id && (roleRank(me.role) >= 100 || roleRank(target.role) < roleRank(me.role));

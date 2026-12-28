@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { ScanModal } from '../../components/Scanner';
 import { showToast } from '../../components/Toast';
-import { Button, Card, Chip, ConfirmModal, EmptyState, ErrorBanner, IconBadge, PageHeader, Screen, SkeletonList } from '../../components/ui';
+import { Button, Card, Chip, ConfirmModal, EmptyState, ErrorBanner, FadeIn, IconBadge, PageHeader, Screen, Waiting } from '../../components/ui';
 import { useLoad } from '../../hooks';
 import { completeOperation, getMyParts, scanPart } from '../../services/api';
 import { colors, font, radius } from '../../theme';
@@ -45,8 +45,10 @@ export default function PartsScreen({ navigation, route }) {
 
     return (
         <View style={{ flex: 1, backgroundColor: colors.background }}>
+            {loading ? <Waiting /> : (
+            <FadeIn style={{ flex: 1 }}>
             <PageHeader title="Parçalarım" subtitle="Üzerinde çalıştığınız parçalar" />
-            <Screen refreshing={refreshing} onRefresh={refresh} contentStyle={{ paddingTop: 4 }}>
+            <Screen animate={false} refreshing={refreshing} onRefresh={refresh} contentStyle={{ paddingTop: 4 }}>
                 <ErrorBanner message={error} onRetry={reload} />
                 <Button title="QR Okutarak Parça Tara" icon="qr" onPress={() => setScanning(true)} style={{ marginBottom: 14 }} />
                 <View style={styles.filters}>
@@ -57,7 +59,7 @@ export default function PartsScreen({ navigation, route }) {
                     ))}
                 </View>
 
-                {loading ? <SkeletonList count={3} /> : list.length === 0 ? (
+                {list.length === 0 ? (
                     <EmptyState icon="box" title="Parça bulunamadı" text="Bir parçanın QR kodunu okutup makina seçerek işe başlayın." />
                 ) : list.map((p) => {
                     const canFinish = p.status === 'in_progress' && p.is_mine;
@@ -77,6 +79,8 @@ export default function PartsScreen({ navigation, route }) {
                     );
                 })}
             </Screen>
+            </FadeIn>
+            )}
 
             <ScanModal visible={scanning} title="Parça Tara" hint="Parça QR kodunu okutun" onClose={() => setScanning(false)} onScan={onScan} />
             <ConfirmModal visible={!!completing} title="İşi tamamla" confirmText="Tamamla" loading={busy}
