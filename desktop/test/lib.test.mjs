@@ -39,5 +39,6 @@ assert.deepEqual(assignableRoles('manager'), ['worker']);
 assert.deepEqual(assignableRoles('worker'), []);
 assert.ok(!canUseDesktop('worker'));
 assert.ok(!canEditUser({ id: 1, role: 'manager' }, { id: 2, role: 'tech_office' }));
-assert.ok(!canEditUser({ id: 1, role: 'founder' }, { id: 1, role: 'founder' }));
+assert.ok(canEditUser({ id: 1, role: 'founder' }, { id: 1, role: 'founder' }));
+assert.ok(canEditUser({ id: 1, role: 'manager' }, { id: 1, role: 'manager' }));
 console.log('lib testleri geçti');

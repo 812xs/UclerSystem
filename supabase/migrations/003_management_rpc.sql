@@ -19,8 +19,9 @@ begin
     return coalesce((
         select jsonb_agg(_user_json(x) order by x.created_at desc)
         from users x
-        where (p_scope = 'staff' and x.role <> 'worker')
-           or (p_scope <> 'staff' and x.role = 'worker')), '[]'::jsonb);
+        where x.deleted_at is null
+          and ((p_scope = 'staff' and x.role <> 'worker')
+            or (p_scope <> 'staff' and x.role = 'worker'))), '[]'::jsonb);
 end $$;
 
 create or replace function mgmt_create_user(
@@ -60,21 +61,23 @@ create or replace function mgmt_update_user(
     p_new_password text default null)
 returns jsonb language plpgsql security definer
 set search_path = public, extensions as $$
-declare c users; t users; r user_role; v_name text := btrim(coalesce(p_full_name, ''));
+declare c users; t users; r user_role; v_name text := btrim(coalesce(p_full_name, '')); v_old_role user_role;
 begin
     c := _require_rank(p_token, 50);
-    select * into t from users where id = p_user_id for update;
+    select * into t from users where id = p_user_id and deleted_at is null for update;
     if not found then raise exception 'UCLER:Kullanıcı bulunamadı.'; end if;
-    if t.id = c.id then raise exception 'UCLER:Kendi hesabınızı buradan düzenleyemezsiniz.'; end if;
-    if not _can_manage(c.role, t.role) then
+    -- Kişi kendi hesabında da işlem yapabilir.
+    v_old_role := t.role;
+    if t.id <> c.id and not _can_manage(c.role, t.role) then
         raise exception 'UCLER:Bu kullanıcıyı düzenleme yetkiniz yok.';
     end if;
     begin r := coalesce(p_role, t.role::text)::user_role;
     exception when others then raise exception 'UCLER:Geçersiz rol.'; end;
-    if (t.role <> 'worker' or r <> 'worker') and _role_rank(c.role) < 70 then
+    if t.id <> c.id and (t.role <> 'worker' or r <> 'worker') and _role_rank(c.role) < 70 then
         raise exception 'UCLER:Yetkili hesaplarını düzenleme yetkiniz yok.';
     end if;
-    if not _can_manage(c.role, r) then
+    if (t.id <> c.id and not _can_manage(c.role, r))
+       or (t.id = c.id and _role_rank(r) > _role_rank(c.role)) then
         raise exception 'UCLER:Kendi rolünüzle aynı veya daha yüksek bir rol atayamazsınız.';
     end if;
     if v_name = '' then raise exception 'UCLER:Ad soyad boş olamaz.'; end if;
@@ -87,6 +90,10 @@ begin
         end if;
     end if;
 
+    if _role_rank(r) < 100 or not coalesce(p_is_active, t.is_active) then
+        perform _keep_one_admin(t);
+    end if;
+
     update users set
         full_name = v_name,
         role = r,
@@ -95,10 +102,45 @@ begin
             else crypt(p_new_password, gen_salt('bf', 8)) end
     where id = t.id returning * into t;
 
-    if not coalesce(p_is_active, true) or coalesce(p_new_password, '') <> '' then
+    if not coalesce(p_is_active, true) or coalesce(p_new_password, '') <> ''
+       or r <> v_old_role then
         delete from app_sessions where user_id = t.id;
     end if;
     return _user_json(t);
+end $$;
+
+-- Sistemde en az bir aktif tam yetkili kalmalı.
+create or replace function _keep_one_admin(t users) returns void
+language plpgsql security definer
+set search_path = public, extensions as $$
+begin
+    if _role_rank(t.role) >= 100 and t.is_active and not exists (
+        select 1 from users u where u.id <> t.id and u.is_active and u.deleted_at is null and _role_rank(u.role) >= 100) then
+        raise exception 'UCLER:Sistemdeki son tam yetkili hesap silinemez veya yetkisi alınamaz. Önce başka bir yetkili ekleyin.';
+    end if;
+end $$;
+
+-- Hesabı siler: tüm oturumlar ve yetkili cihazlar kapanır, şifre boşa çıkar, listeden kalkar.
+create or replace function mgmt_delete_user(p_token text, p_user_id uuid)
+returns void language plpgsql security definer
+set search_path = public, extensions as $$
+declare c users; t users;
+begin
+    c := _require_rank(p_token, 50);
+    select * into t from users where id = p_user_id and deleted_at is null for update;
+    if not found then raise exception 'UCLER:Kullanıcı bulunamadı.'; end if;
+    if t.id <> c.id then
+        if not _can_manage(c.role, t.role) or (t.role <> 'worker' and _role_rank(c.role) < 70) then
+            raise exception 'UCLER:Bu kullanıcıyı silme yetkiniz yok.';
+        end if;
+    end if;
+    perform _keep_one_admin(t);
+
+    update users set is_active = false, deleted_at = now(),
+        password_hash = crypt(gen_random_uuid()::text, gen_salt('bf', 8))
+        where id = t.id;
+    delete from app_sessions where user_id = t.id;
+    update authorized_devices set revoked_at = now() where owner_id = t.id and revoked_at is null;
 end $$;
 
 -- ---------- Makinalar ----------

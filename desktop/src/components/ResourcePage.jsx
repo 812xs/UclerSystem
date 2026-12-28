@@ -136,6 +136,7 @@ export default function ResourcePage({ cfg, deps = [] }) {
                           <Icon name="power" size={14} /> {r.is_active ? 'Pasife al' : 'Aktifleştir'}
                         </button>
                       )}
+                      {editable && cfg.remove && <button className="btn sm danger-ghost" onClick={() => setModal({ type: 'delete', row: r })}><Icon name="close" size={14} /> Sil</button>}
                     </td>
                   </tr>
                 );
@@ -156,6 +157,14 @@ export default function ResourcePage({ cfg, deps = [] }) {
       {!cfg.FormModal && modal?.type === 'edit' && (
         <FormModal title={`${cfg.noun} düzenle`} fields={cfg.editFields(modal.row)} initial={modal.row} submitLabel="Kaydet"
           onClose={() => setModal(null)} onSubmit={(v) => act(() => cfg.update(modal.row, v), 'Değişiklikler kaydedildi.')} />
+      )}
+      {modal?.type === 'delete' && (
+        <Modal title={`${cfg.noun} sil`} onClose={() => setModal(null)} width={440} footer={<>
+          <button className="btn" onClick={() => setModal(null)}>Vazgeç</button>
+          <button className="btn danger" onClick={async () => { const e = await act(() => cfg.remove(modal.row), 'Silindi.'); if (e) { toast(e, 'error'); setModal(null); } }}>Sil</button>
+        </>}>
+          <p>{cfg.removeText(modal.row)}</p>
+        </Modal>
       )}
       {modal?.type === 'qr' && <QrModal {...cfg.qr(modal.row)} onClose={() => setModal(null)} />}
     </div>

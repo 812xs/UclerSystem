@@ -81,4 +81,4 @@ export const isManager = (role) => roleRank(role) >= 50;
 export const assignableRoles = (myRole) => ['founder', 'developer', 'tech_office', 'manager', 'worker']
     .filter((r) => roleRank(myRole) >= 100 || roleRank(r) < roleRank(myRole));
 export const canEditUser = (me, target) =>
-    !!me && target.id !== me.id && (roleRank(me.role) >= 100 || roleRank(target.role) < roleRank(me.role));
+    !!me && (target.id === me.id || roleRank(me.role) >= 100 || roleRank(target.role) < roleRank(me.role));

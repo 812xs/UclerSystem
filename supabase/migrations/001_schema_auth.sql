@@ -39,6 +39,9 @@ create table if not exists users (
     updated_at      timestamptz not null default now()
 );
 
+-- Silinen hesaplar listelerden kalkar; geçmiş kayıtlar (iş, form) için satır korunur.
+alter table users add column if not exists deleted_at timestamptz;
+
 create table if not exists machines (
     id         uuid primary key default gen_random_uuid(),
     name       text not null,

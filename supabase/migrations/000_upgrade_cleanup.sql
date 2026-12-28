@@ -17,7 +17,7 @@ begin
         join pg_namespace n on n.oid = p.pronamespace
         where n.nspname = 'public'
           and p.prokind = 'f'
-          and p.proname ~ '^(app|me|mgmt|device|desktop)_|^_(b64|can_manage|role_rank|is_desktop_role|d|hours|sha|pw_match|pw_taken|user_json|session_user|require_rank|create_session)$'
+          and p.proname ~ '^(app|me|mgmt|device|desktop)_|^_(keep_one_admin|b64|can_manage|role_rank|is_desktop_role|d|hours|sha|pw_match|pw_taken|user_json|session_user|require_rank|create_session)$'
     loop
         execute 'drop function if exists ' || r.sig || ' cascade';
     end loop;

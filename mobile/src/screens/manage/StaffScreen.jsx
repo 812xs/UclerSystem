@@ -1,9 +1,9 @@
 import React, { useCallback, useState } from 'react';
 import { Switch, Text, View } from 'react-native';
-import { Avatar, Button, Card, Chip, EmptyState, ErrorBanner, Field, Screen, Sheet, FadeIn } from '../../components/ui';
+import { Avatar, Button, Card, Chip, ConfirmModal, EmptyState, ErrorBanner, Field, Screen, Sheet, FadeIn } from '../../components/ui';
 import { showToast } from '../../components/Toast';
 import { useLoad } from '../../hooks';
-import { createUser, listUsers, updateUser } from '../../services/api';
+import { createUser, deleteUser, listUsers, updateUser } from '../../services/api';
 import useAuthStore from '../../store/authStore';
 import { colors, font } from '../../theme';
 import { assignableRoles, canEditUser, roleLabel, roleRank } from '../../utils/format';
@@ -11,6 +11,9 @@ import { Segments } from './common';
 
 export default function StaffScreen() {
     const me = useAuthStore((s) => s.user);
+    const signOut = useAuthStore((s) => s.signOut);
+    const setUser = useAuthStore((s) => s.setUser);
+    const [removing, setRemoving] = useState(null);
     const [scope, setScope] = useState('worker');
     const [form, setForm] = useState(null); // {id?, fullName, role, isActive, password}
     const [error2, setError2] = useState('');
@@ -35,7 +38,21 @@ export default function StaffScreen() {
         setSaving(false);
         if (res.error) return setError2(res.error);
         showToast(form.id ? 'Güncellendi.' : 'Kullanıcı eklendi.');
+        // Kendi şifre/rol/aktiflik değişikliği oturumu kapatır.
+        if (form.id === me.id && (form.password || !form.isActive || form.role !== me.role)) return signOut(false);
+        if (form.id === me.id) setUser({ ...me, full_name: form.fullName.trim() });
         setForm(null);
+        reload();
+        return undefined;
+    };
+
+    const remove = async () => {
+        const res = await deleteUser(removing.id);
+        const self = removing.id === me.id;
+        setRemoving(null);
+        if (res.error) return showToast(res.error, 'error');
+        if (self) return signOut(false);
+        showToast('Hesap silindi.');
         reload();
         return undefined;
     };
@@ -70,7 +87,7 @@ export default function StaffScreen() {
                         <Field label="Ad Soyad" value={form.fullName} onChangeText={(v) => set({ fullName: v })} />
                         <Field label={form.id ? 'Yeni Şifre (boş bırakılırsa değişmez)' : 'Şifre'} secure value={form.password} onChangeText={(v) => set({ password: v })} />
                         {scope === 'staff' ? (
-                            <Segments options={roles.filter((r) => r !== 'worker').map((r) => [r, roleLabel(r)])} value={form.role} onChange={(v) => set({ role: v })} />
+                            <Segments options={[...new Set([...roles, form.role])].filter((r) => r !== 'worker').map((r) => [r, roleLabel(r)])} value={form.role} onChange={(v) => set({ role: v })} />
                         ) : null}
                         {form.id ? (
                             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
@@ -79,9 +96,16 @@ export default function StaffScreen() {
                             </View>
                         ) : null}
                         <Button title="Kaydet" onPress={save} loading={saving} />
+                        {form.id ? (
+                            <Button title="Hesabı Sil" variant="dangerSoft" style={{ marginTop: 10 }}
+                                onPress={() => { setRemoving({ id: form.id, name: form.fullName }); setForm(null); }} />
+                        ) : null}
                     </>
                 ) : null}
             </Sheet>
+            <ConfirmModal visible={!!removing} title="Hesabı sil" danger confirmText="Sil"
+                message={`${removing?.name || ''} hesabı silinsin mi? Tüm oturumları kapanır; geri alınamaz.${removing?.id === me?.id ? ' Bu sizin hesabınız.' : ''}`}
+                onConfirm={remove} onCancel={() => setRemoving(null)} />
         </Screen>
     );
 }

@@ -21,5 +21,5 @@ export function assignableRoles(myRole, { includeWorker = true } = {}) {
     .filter((r) => outranks(myRole, r) && (includeWorker || r !== 'worker'))
     .sort((a, b) => rank(b) - rank(a));
 }
-/** Hedef kullanıcı düzenlenebilir mi (kendinden düşük rütbe ve kendisi değil). */
-export const canEditUser = (me, target) => !!me && target.id !== me.id && outranks(me.role, target.role);
+/** Kişi kendi hesabını da, yönetebildiği hesapları da düzenleyebilir/silebilir. */
+export const canEditUser = (me, target) => !!me && (target.id === me.id || outranks(me.role, target.role));

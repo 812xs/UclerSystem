@@ -11,6 +11,9 @@ const toneOf = { founder: 'purple', developer: 'purple', manager: 'blue', tech_o
 /** scope: 'worker' (Çalışan Yönetimi) | 'staff' (Yetkili Yönetimi) */
 export default function UsersPage({ scope }) {
   const me = useAuth((s) => s.user);
+  const token = useAuth((s) => s.token);
+  const signIn = useAuth((s) => s.signIn);
+  const signOut = useAuth((s) => s.signOut);
   const isStaff = scope === 'staff';
 
   const cfg = useMemo(() => {
@@ -20,10 +23,18 @@ export default function UsersPage({ scope }) {
       options: roles.map((r) => ({ value: r, label: roleLabel(r) })), ...extra,
     });
     const nameF = { name: 'full_name', label: 'Ad Soyad', required: true };
+    // Kendi hesabında oturumu kapatan bir işlem yapıldıysa çıkışa dön.
+    const self = async (row, call, ends, name) => {
+      const res = await call;
+      if (!res.error && row.id === me.id) {
+        if (ends) signOut(true); else if (name) signIn({ ...me, full_name: name }, token);
+      }
+      return res;
+    };
     return {
       title: isStaff ? 'Yetkili Yönetimi' : 'Çalışan Yönetimi',
       subtitle: isStaff
-        ? 'Kurucu, Müdür, Geliştirici ve Teknik Ofis hesapları. Yalnızca kendinizden düşük rütbeli roller atanabilir.'
+        ? 'Kurucu, Müdür, Geliştirici ve Teknik Ofis hesapları. Kendi hesabınızı da düzenleyebilirsiniz.'
         : 'Çalışan hesaplarını oluşturun. Her hesaba silinmeyen, değişmeyen bir kişisel QR kod atanır.',
       addLabel: isStaff ? 'Yetkili Oluştur' : 'Çalışan Oluştur', noun: isStaff ? 'Yetkili' : 'Çalışan',
       emptyText: 'İlk hesabı oluşturun.',
@@ -31,13 +42,15 @@ export default function UsersPage({ scope }) {
       create: (v) => rpcAuth('mgmt_create_user', {
         p_full_name: v.full_name, p_password: v.password, p_role: isStaff ? v.role : 'worker',
       }),
-      update: (r, v) => rpcAuth('mgmt_update_user', {
+      update: (r, v) => self(r, rpcAuth('mgmt_update_user', {
         p_user_id: r.id, p_full_name: v.full_name, p_role: isStaff ? v.role : r.role, p_is_active: r.is_active,
         p_new_password: v.password || null,
-      }),
-      toggle: (r) => rpcAuth('mgmt_update_user', {
+      }), !!v.password || (isStaff && v.role !== r.role), v.full_name.trim()),
+      toggle: (r) => self(r, rpcAuth('mgmt_update_user', {
         p_user_id: r.id, p_full_name: r.full_name, p_role: r.role, p_is_active: !r.is_active, p_new_password: null,
-      }),
+      }), r.is_active),
+      remove: (r) => self(r, rpcAuth('mgmt_delete_user', { p_user_id: r.id }), true),
+      removeText: (r) => `${r.full_name} hesabı silinsin mi? Tüm oturumları ve yetkili cihazları hemen kapanır; bu işlem geri alınamaz.${r.id === me.id ? ' Bu SİZİN hesabınız: uygulamadan çıkış yapılacak.' : ''}`,
       createFields: [
         nameF,
         { name: 'password', label: 'Şifre', type: 'password', required: true, hint: 'En az 6 karakter. Giriş yalnızca şifreyle yapıldığı için her kullanıcının şifresi benzersiz olmalı.' },
@@ -46,7 +59,7 @@ export default function UsersPage({ scope }) {
       editFields: (row) => [
         nameF,
         { name: 'password', label: 'Yeni Şifre', type: 'password', placeholder: 'Değiştirmek için doldurun', hint: 'Boş bırakırsanız şifre değişmez.' },
-        roleField({ default: row.role, disabled: !isStaff }),
+        roleField({ default: row.role, disabled: !isStaff, options: [...new Set([...roles, row.role])].map((r) => ({ value: r, label: roleLabel(r) })) }),
       ],
       columns: [
         { key: 'full_name', label: 'Ad Soyad', render: (r) => <b>{r.full_name}</b> },
@@ -57,7 +70,7 @@ export default function UsersPage({ scope }) {
       search: (r) => `${r.full_name} ${roleLabel(r.role)}`,
       qr: (r) => ({ title: r.full_name, subtitle: `${roleLabel(r.role)}`, value: r.qr_value }),
     };
-  }, [scope, me, isStaff]);
+  }, [scope, me, isStaff, token, signIn, signOut]);
 
   return <ResourcePage cfg={cfg} deps={[scope]} key={scope} />;
 }
