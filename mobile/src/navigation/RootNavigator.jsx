@@ -13,6 +13,7 @@ import FormHistoryScreen from '../screens/account/FormHistoryScreen';
 import LoginScreen from '../screens/auth/LoginScreen';
 import LeaveFormScreen from '../screens/forms/LeaveFormScreen';
 import OvertimeFormScreen from '../screens/forms/OvertimeFormScreen';
+import PurchaseFormScreen from '../screens/forms/PurchaseFormScreen';
 import StatusFormScreen from '../screens/forms/StatusFormScreen';
 import HomeScreen from '../screens/home/HomeScreen';
 import MachinesScreen from '../screens/machines/MachinesScreen';
@@ -43,6 +44,7 @@ function HomeStack() {
             <Stack.Screen name="OvertimeForm" component={OvertimeFormScreen} options={{ title: 'Mesai Formu' }} />
             <Stack.Screen name="LeaveForm" component={LeaveFormScreen} options={{ title: 'İzin Formu' }} />
             <Stack.Screen name="StatusForm" component={StatusFormScreen} options={{ title: 'Durum Bildirimi' }} />
+            <Stack.Screen name="PurchaseForm" component={PurchaseFormScreen} options={{ title: 'Satın Alma Formu' }} />
         </Stack.Navigator>
     );
 }

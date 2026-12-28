@@ -4,7 +4,7 @@ import { rpcAuth } from '../lib/api';
 import { useAuth } from './auth';
 
 /** Yeni (incelenmemiş) form sayıları; anlık görünmesi için kısa aralıkla sorgulanır. */
-export const usePending = create(() => ({ overtime: 0, leave: 0, status: 0, total: 0, latest: null, loaded: false }));
+export const usePending = create(() => ({ overtime: 0, leave: 0, status: 0, purchase: 0, total: 0, latest: null, loaded: false }));
 
 const POLL_MS = 5000;
 let listeners = new Set();

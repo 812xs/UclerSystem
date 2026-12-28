@@ -49,6 +49,8 @@ export const submitLeave = ({ department, leaveDate, reason }) =>
     rpcAuth('me_submit_leave', { p_department: department, p_leave_date: leaveDate, p_reason: reason });
 export const submitStatus = ({ department, reason, description }) =>
     rpcAuth('me_submit_status', { p_department: department, p_reason: reason, p_description: description || '' });
+export const submitPurchase = ({ productName, quantity, reason }) =>
+    rpcAuth('me_submit_purchase', { p_product_name: productName, p_quantity: quantity, p_reason: reason });
 export const getMyForms = (limit = 50) => rpcAuth('me_list_forms', { p_limit: limit });
 
 // ---- Cihaz yetkilendirme (rütbe >= 50)

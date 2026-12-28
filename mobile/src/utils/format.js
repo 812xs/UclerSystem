@@ -30,7 +30,7 @@ export const statusLabel = (s) => STATUS_LABELS[s] || s;
 export const statusTone = (s) =>
     ({ pending: 'warning', approved: 'success', rejected: 'danger', open: 'warning', resolved: 'success', in_progress: 'primary', completed: 'success' }[s] || 'neutral');
 
-export const FORM_TYPE_LABELS = { overtime: 'Mesai Formu', leave: 'İzin Formu', status: 'Durum Bildirimi' };
+export const FORM_TYPE_LABELS = { overtime: 'Mesai Formu', leave: 'İzin Formu', status: 'Durum Bildirimi', purchase: 'Satın Alma Formu' };
 
 const pad = (n) => String(n).padStart(2, '0');
 export const MONTHS = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];

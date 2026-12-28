@@ -257,7 +257,7 @@ begin
 end $$;
 
 -- ---------- Formlar ----------
--- p_type: overtime | leave | status ; p_status: pending/approved/rejected (status için open/resolved)
+-- p_type: overtime | leave | status | purchase ; p_status: pending/approved/rejected (status için open/resolved)
 create or replace function mgmt_list_forms(
     p_token text, p_type text, p_status text default null,
     p_from date default null, p_to date default null, p_limit int default 300)
@@ -295,6 +295,15 @@ begin
             where (p_status is null or f.status = p_status)
               and (p_from is null or _d(f.created_at) >= p_from) and (p_to is null or _d(f.created_at) <= p_to)
             order by f.created_at desc limit v_lim) t), '[]'::jsonb);
+    elsif p_type = 'purchase' then
+        return coalesce((select jsonb_agg(x order by (x->>'created_at') desc) from (
+            select jsonb_build_object('id', f.id, 'user_name', u.full_name,
+                'product_name', f.product_name, 'quantity', f.quantity, 'reason', f.reason,
+                'status', f.status, 'review_note', f.review_note, 'created_at', f.created_at) x
+            from purchase_forms f join users u on u.id = f.user_id
+            where (p_status is null or f.status::text = p_status)
+              and (p_from is null or _d(f.created_at) >= p_from) and (p_to is null or _d(f.created_at) <= p_to)
+            order by f.created_at desc limit v_lim) t), '[]'::jsonb);
     end if;
     raise exception 'UCLER:Geçersiz form türü.';
 end $$;
@@ -308,12 +317,15 @@ set search_path = public, extensions as $$
 declare c users; v_note text := nullif(btrim(coalesce(p_note, '')), '');
 begin
     c := _require_rank(p_token, 50);
-    if p_type = 'overtime' or p_type = 'leave' then
+    if p_type in ('overtime', 'leave', 'purchase') then
         if p_decision not in ('approved', 'rejected', 'pending') then
             raise exception 'UCLER:Geçersiz karar.';
         end if;
         if p_type = 'overtime' then
             update overtime_forms set status = p_decision::form_status, reviewed_by = c.id,
+                reviewed_at = now(), review_note = v_note where id = p_id;
+        elsif p_type = 'purchase' then
+            update purchase_forms set status = p_decision::form_status, reviewed_by = c.id,
                 reviewed_at = now(), review_note = v_note where id = p_id;
         else
             update leave_forms set status = p_decision::form_status, reviewed_by = c.id,
@@ -350,7 +362,8 @@ begin
             'completed_today', (select count(*) from part_operation_logs where action = 'complete' and _d(created_at) = v_today),
             'pending_overtime', (select count(*) from overtime_forms where status = 'pending'),
             'pending_leave',    (select count(*) from leave_forms where status = 'pending'),
-            'open_status',      (select count(*) from status_reports where status = 'open')),
+            'open_status',      (select count(*) from status_reports where status = 'open'),
+            'pending_purchase', (select count(*) from purchase_forms where status = 'pending')),
         'last_7_days', coalesce((
             select jsonb_agg(jsonb_build_object('date', d::date,
                 'started',   (select count(*) from part_operation_logs l where l.action = 'start' and _d(l.created_at) = d::date),
@@ -395,7 +408,8 @@ begin
                 where status <> 'rejected' and work_date between p_from and p_to), 0),
             'overtime_count', (select count(*) from overtime_forms where status <> 'rejected' and work_date between p_from and p_to),
             'leave_count',    (select count(*) from leave_forms where status <> 'rejected' and leave_date between p_from and p_to),
-            'status_count',   (select count(*) from status_reports where _d(created_at) between p_from and p_to)),
+            'status_count',   (select count(*) from status_reports where _d(created_at) between p_from and p_to),
+            'purchase_count', (select count(*) from purchase_forms where status <> 'rejected' and _d(created_at) between p_from and p_to)),
         'by_day', coalesce((
             select jsonb_agg(jsonb_build_object('date', d::date,
                 'started',   (select count(*) from part_operation_logs l where l.action = 'start' and _d(l.created_at) = d::date),
@@ -407,7 +421,7 @@ begin
                 select jsonb_build_object('user_id', u.id, 'full_name', u.full_name, 'role', u.role,
                     'ops_started',   coalesce(s.st, 0), 'ops_completed', coalesce(s.co, 0),
                     'overtime_hours', coalesce(o.h, 0), 'leave_count', coalesce(lv.c, 0),
-                    'status_count', coalesce(sr.c, 0)) x
+                    'status_count', coalesce(sr.c, 0), 'purchase_count', coalesce(pf.c, 0)) x
                 from users u
                 left join (select worker_id,
                                count(*) filter (where action = 'start') st,
@@ -423,8 +437,11 @@ begin
                 left join (select user_id, count(*) c from status_reports
                            where _d(created_at) between p_from and p_to
                            group by user_id) sr on sr.user_id = u.id
+                left join (select user_id, count(*) c from purchase_forms
+                           where status <> 'rejected' and _d(created_at) between p_from and p_to
+                           group by user_id) pf on pf.user_id = u.id
                 where u.is_active and (u.role = 'worker'
-                      or coalesce(s.st, 0) + coalesce(s.co, 0) + coalesce(o.h, 0) + coalesce(lv.c, 0) + coalesce(sr.c, 0) > 0)
+                      or coalesce(s.st, 0) + coalesce(s.co, 0) + coalesce(o.h, 0) + coalesce(lv.c, 0) + coalesce(sr.c, 0) + coalesce(pf.c, 0) > 0)
             ) t), '[]'::jsonb),
         'by_machine', coalesce((
             select jsonb_agg(x order by (x->>'ops_started')::int desc, x->>'name') from (

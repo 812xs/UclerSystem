@@ -18,6 +18,7 @@ const FORM_ACTIONS = [
     { key: 'LeaveForm', label: 'İzin Formu', icon: 'calendar', tone: colors.purple },
     { key: 'OvertimeForm', label: 'Mesai Formu', icon: 'clock', tone: '#12B76A' },
     { key: 'StatusForm', label: 'Durum Bildir', icon: 'alert', tone: colors.warning },
+    { key: 'PurchaseForm', label: 'Satın Alma', icon: 'cart', tone: colors.primary },
 ];
 const MAX_JOBS = 7;
 const MAX_MACHINES = 5;
@@ -76,7 +77,7 @@ export default function HomeScreen({ navigation }) {
                     {FORM_ACTIONS.map((a) => (
                         <Pressable key={a.key} style={({ pressed }) => [styles.formBtn, pressed && { opacity: 0.8 }]} onPress={() => open(a.key)}>
                             <View style={[styles.formIcon, { backgroundColor: a.tone + '1A' }]}><Icon name={a.icon} size={20} color={a.tone} /></View>
-                            <Text style={styles.formText} numberOfLines={1}>{a.label}</Text>
+                            <Text style={styles.formText} numberOfLines={2}>{a.label}</Text>
                         </Pressable>
                     ))}
                 </View>
@@ -86,7 +87,7 @@ export default function HomeScreen({ navigation }) {
                         <IconBadge name="clock" tone="warning" size={40} />
                         <View style={{ flex: 1 }}>
                             <Text style={font.h3}>{data.pending_forms} form onay bekliyor</Text>
-                            <Text style={font.small}>Mesai ve izin formlarınız incelenmeyi bekliyor.</Text>
+                            <Text style={font.small}>Mesai, izin ve satın alma formlarınız incelenmeyi bekliyor.</Text>
                         </View>
                     </Card>
                 ) : null}
@@ -151,10 +152,10 @@ const styles = StyleSheet.create({
     scanRow: { flexDirection: 'row', gap: 10, marginBottom: 10 },
     scanBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 13, borderRadius: radius.lg, ...shadow },
     scanText: { color: colors.white, fontSize: 14, fontWeight: '800' },
-    formRow: { flexDirection: 'row', gap: 10, marginBottom: space.md },
-    formBtn: { flex: 1, backgroundColor: colors.surface, borderRadius: radius.lg, paddingVertical: 10, paddingHorizontal: 6, borderWidth: 1, borderColor: colors.border, alignItems: 'center', gap: 6 },
+    formRow: { flexDirection: 'row', gap: 8, marginBottom: space.md },
+    formBtn: { flex: 1, backgroundColor: colors.surface, borderRadius: radius.lg, paddingVertical: 10, paddingHorizontal: 4, borderWidth: 1, borderColor: colors.border, alignItems: 'center', gap: 6 },
     formIcon: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-    formText: { fontSize: 12.5, fontWeight: '700', color: colors.text },
+    formText: { textAlign: 'center', fontSize: 11.5, fontWeight: '700', color: colors.text },
     compactRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
     pending: { flexDirection: 'row', gap: 12, alignItems: 'center' },
 });

@@ -34,6 +34,7 @@ export default function DashboardPage() {
         <StatCard icon="clock" tone="amber" label="Bekleyen mesai" value={c.pending_overtime} />
         <StatCard icon="calendar" tone="amber" label="Bekleyen izin" value={c.pending_leave} />
         <StatCard icon="alert" tone="red" label="Açık durum bildirimi" value={c.open_status} />
+        <StatCard icon="cart" tone="blue" label="Bekleyen satın alma" value={c.pending_purchase} />
       </div>
 
       <div className="grid-2">

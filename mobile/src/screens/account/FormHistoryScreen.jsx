@@ -6,7 +6,7 @@ import { useLoad } from '../../hooks';
 import { getMyForms } from '../../services/api';
 import { colors, radius } from '../../theme';
 
-const FILTERS = [['all', 'Tümü'], ['overtime', 'Mesai'], ['leave', 'İzin'], ['status', 'Durum']];
+const FILTERS = [['all', 'Tümü'], ['overtime', 'Mesai'], ['leave', 'İzin'], ['status', 'Durum'], ['purchase', 'Satın Alma']];
 
 export default function FormHistoryScreen() {
     const loader = useCallback(() => getMyForms(100), []);
@@ -31,7 +31,7 @@ export default function FormHistoryScreen() {
 }
 
 const styles = StyleSheet.create({
-    filters: { flexDirection: 'row', gap: 8, marginBottom: 14 },
+    filters: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 14 },
     filter: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: radius.pill, backgroundColor: '#E8EFFA' },
     on: { backgroundColor: colors.primary },
     text: { fontSize: 13.5, fontWeight: '700', color: colors.textSecondary },

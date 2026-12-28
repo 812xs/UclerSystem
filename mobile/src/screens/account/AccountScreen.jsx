@@ -65,7 +65,7 @@ export default function AccountScreen({ navigation }) {
                     <InfoRow label="Uygulama Sürümü" value={`v${currentVersion}`} />
                 </Card>
 
-                <Menu icon="file" tone="primary" title="Form Geçmişim" sub="Mesai, izin ve durum bildirimleriniz" onPress={() => navigation.navigate('FormHistory')} />
+                <Menu icon="file" tone="primary" title="Form Geçmişim" sub="Mesai, izin, durum ve satın alma" onPress={() => navigation.navigate('FormHistory')} />
                 {canAuthorize ? <Menu icon="monitor" tone="success" title="Masaüstü Yetkilendir" sub="QR ile cihaz ekle ve yetkili cihazlar" onPress={() => navigation.navigate('Devices')} /> : null}
                 <Menu icon="key" tone="warning" title="Şifre Değiştir" sub="Hesap şifrenizi güncelleyin" onPress={() => setPwOpen(true)} />
                 <Button title="Çıkış Yap" variant="dangerSoft" icon="logout" onPress={() => setLogoutOpen(true)} style={{ marginTop: space.md }} />

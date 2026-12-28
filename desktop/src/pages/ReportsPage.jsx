@@ -59,6 +59,7 @@ export default function ReportsPage({ mode }) {
             <StatCard icon="clock" tone="amber" label="Mesai (saat)" value={t.overtime_hours} hint={`${t.overtime_count} form`} />
             <StatCard icon="calendar" tone="purple" label="İzin formu" value={t.leave_count} />
             <StatCard icon="alert" tone="red" label="Durum bildirimi" value={t.status_count} />
+            <StatCard icon="cart" tone="blue" label="Satın alma formu" value={t.purchase_count} />
           </div>
 
           <div className="grid-2">
@@ -76,10 +77,10 @@ export default function ReportsPage({ mode }) {
           <section className="card table-card">
             <div className="card-head pad"><h3>Çalışan bazlı</h3></div>
             {data.by_worker.length === 0 ? <Empty title="Kayıt yok" /> : (
-              <table className="table"><thead><tr><th>Ad Soyad</th><th>Rol</th><th className="num">Başlayan</th><th className="num">Tamamlanan</th><th className="num">Mesai (sa)</th><th className="num">İzin</th><th className="num">Durum</th></tr></thead>
+              <table className="table"><thead><tr><th>Ad Soyad</th><th>Rol</th><th className="num">Başlayan</th><th className="num">Tamamlanan</th><th className="num">Mesai (sa)</th><th className="num">İzin</th><th className="num">Durum</th><th className="num">Satın alma</th></tr></thead>
                 <tbody>{data.by_worker.map((w) => (
                   <tr key={w.user_id}><td><b>{w.full_name}</b></td><td>{roleLabel(w.role)}</td><td className="num">{w.ops_started}</td><td className="num">{w.ops_completed}</td>
-                    <td className="num">{w.overtime_hours}</td><td className="num">{w.leave_count}</td><td className="num">{w.status_count}</td></tr>
+                    <td className="num">{w.overtime_hours}</td><td className="num">{w.leave_count}</td><td className="num">{w.status_count}</td><td className="num">{w.purchase_count}</td></tr>
                 ))}</tbody></table>
             )}
           </section>

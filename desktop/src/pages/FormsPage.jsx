@@ -13,6 +13,7 @@ const TYPES = [
   { value: 'overtime', label: 'Mesai Formları' },
   { value: 'leave', label: 'İzin Formları' },
   { value: 'status', label: 'Durum Bildirimleri' },
+  { value: 'purchase', label: 'Satın Alma Formları' },
 ];
 const REASON_TONE = { machine_fault: 'red', material_shortage: 'amber', maintenance: 'blue', other: 'gray' };
 
@@ -41,7 +42,8 @@ function ReviewModal({ type, row, onClose, onDone }) {
     )}>
       <dl className="detail">
         <dt>Çalışan</dt><dd>{row.user_name}</dd>
-        <dt>Bölüm</dt><dd>{row.department}</dd>
+        {type !== 'purchase' && <><dt>Bölüm</dt><dd>{row.department}</dd></>}
+        {type === 'purchase' && <><dt>Ürün adı</dt><dd>{row.product_name}</dd><dt>Adet</dt><dd>{row.quantity}</dd><dt>Neden gerekli</dt><dd>{row.reason}</dd></>}
         {type === 'overtime' && <><dt>Tarih</dt><dd>{fmtDate(row.date)}</dd><dt>Saat</dt><dd>{row.start_time} – {row.end_time} ({row.hours} saat)</dd></>}
         {type === 'leave' && <><dt>İzin tarihi</dt><dd>{fmtDate(row.date)}</dd><dt>Neden</dt><dd>{row.reason}</dd></>}
         {isStatus && <><dt>Sebep</dt><dd><Chip tone={REASON_TONE[row.reason]}>{REASON_LABELS[row.reason] || row.reason}</Chip></dd><dt>Açıklama</dt><dd>{row.description || '—'}</dd></>}
@@ -75,14 +77,14 @@ export default function FormsPage() {
 
   const rows = useMemo(() => {
     const t = q.trim().toLocaleLowerCase('tr');
-    return (data || []).filter((r) => !t || `${r.user_name} ${r.department} ${r.reason || ''} ${r.description || ''}`.toLocaleLowerCase('tr').includes(t));
+    return (data || []).filter((r) => !t || `${r.user_name} ${r.department || ''} ${r.product_name || ''} ${r.reason || ''} ${r.description || ''}`.toLocaleLowerCase('tr').includes(t));
   }, [data, q]);
 
   const switchType = (v) => { setType(v); setStatus(''); setQ(''); };
 
   return (
     <div className="page">
-      <PageHeader title="Form Yönetimi" subtitle="Çalışanların gönderdiği mesai, izin ve durum bildirimlerini inceleyin.">
+      <PageHeader title="Form Yönetimi" subtitle="Çalışanların gönderdiği mesai, izin, satın alma formlarını ve durum bildirimlerini inceleyin.">
         <button className="btn" onClick={reload}><Icon name="refresh" size={15} /> Yenile</button>
       </PageHeader>
       <div className="toolbar">
@@ -91,7 +93,7 @@ export default function FormsPage() {
           <select className="input sm" value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Durum filtresi">
             {statusOpts.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
           </select>
-          <SearchBox value={q} onChange={setQ} placeholder="Çalışan veya bölüm ara…" />
+          <SearchBox value={q} onChange={setQ} placeholder="Çalışan, bölüm veya ürün ara…" />
         </div>
       </div>
       <div className="card table-card">
@@ -100,7 +102,8 @@ export default function FormsPage() {
         ) : (
           <table className="table">
             <thead><tr>
-              <th>Çalışan</th><th>Bölüm</th>
+              <th>Çalışan</th>{type !== 'purchase' && <th>Bölüm</th>}
+              {type === 'purchase' && <><th>Ürün adı</th><th>Adet</th><th>Neden gerekli</th></>}
               {type === 'overtime' && <><th>Tarih</th><th>Saat</th><th>Süre</th></>}
               {type === 'leave' && <><th>İzin tarihi</th><th>Neden</th></>}
               {type === 'status' && <><th>Sebep</th><th>Açıklama</th></>}
@@ -108,7 +111,8 @@ export default function FormsPage() {
             <tbody>
               {rows.map((r) => (
                 <tr key={r.id}>
-                  <td><b>{r.user_name}</b></td><td>{r.department}</td>
+                  <td><b>{r.user_name}</b></td>{type !== 'purchase' && <td>{r.department}</td>}
+                  {type === 'purchase' && <><td>{r.product_name}</td><td>{r.quantity}</td><td className="clip">{r.reason}</td></>}
                   {type === 'overtime' && <><td>{fmtDate(r.date)}</td><td>{r.start_time} – {r.end_time}</td><td>{r.hours} sa</td></>}
                   {type === 'leave' && <><td>{fmtDate(r.date)}</td><td className="clip">{r.reason}</td></>}
                   {type === 'status' && <><td><Chip tone={REASON_TONE[r.reason]}>{REASON_LABELS[r.reason] || r.reason}</Chip></td><td className="clip">{r.description || '—'}</td></>}

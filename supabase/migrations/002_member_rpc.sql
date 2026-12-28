@@ -215,6 +215,22 @@ begin
     update users set last_department = v_dept where id = u.id;
 end $$;
 
+create or replace function me_submit_purchase(
+    p_token text, p_product_name text, p_quantity int, p_reason text)
+returns void language plpgsql security definer
+set search_path = public, extensions as $$
+declare u users; v_name text := btrim(coalesce(p_product_name, '')); v_reason text := btrim(coalesce(p_reason, ''));
+begin
+    u := _session_user(p_token);
+    if v_name = '' then raise exception 'UCLER:Ürün adı boş olamaz.'; end if;
+    if p_quantity is null or p_quantity < 1 or p_quantity > 1000000 then
+        raise exception 'UCLER:Adet 1 ile 1.000.000 arasında olmalı.';
+    end if;
+    if v_reason = '' then raise exception 'UCLER:Neden alınması gerektiğini yazın.'; end if;
+
+    insert into purchase_forms (user_id, product_name, quantity, reason) values (u.id, v_name, p_quantity, v_reason);
+end $$;
+
 -- Kullanıcının kendi gönderdiği formlar (üç tür birleşik)
 create or replace function me_list_forms(p_token text, p_limit int default 30) returns jsonb
 language plpgsql security definer
@@ -240,6 +256,11 @@ begin
                     'reason', reason, 'description', description,
                     'status', status, 'created_at', created_at)
                 from status_reports where user_id = u.id
+                union all
+                select jsonb_build_object('type', 'purchase', 'id', id,
+                    'product_name', product_name, 'quantity', quantity, 'reason', reason,
+                    'status', status, 'review_note', review_note, 'created_at', created_at)
+                from purchase_forms where user_id = u.id
             ) a
             order by (x->>'created_at') desc
             limit greatest(1, least(coalesce(p_limit, 30), 200))
@@ -272,6 +293,7 @@ begin
               and _d(created_at) >= date_trunc('week', now() at time zone 'Europe/Istanbul')::date),
         'pending_forms', (
             (select count(*) from overtime_forms where user_id = u.id and status = 'pending') +
-            (select count(*) from leave_forms where user_id = u.id and status = 'pending')),
+            (select count(*) from leave_forms where user_id = u.id and status = 'pending') +
+            (select count(*) from purchase_forms where user_id = u.id and status = 'pending')),
         'recent_forms', me_list_forms(p_token, 5));
 end $$;

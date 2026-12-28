@@ -11,7 +11,7 @@ export function useDepartment() {
     return [department, setDepartment];
 }
 
-export default function FormScaffold({ icon, tone, title, subtitle, department, setDepartment, errors = {}, serverError, onSubmit, loading, submitText = 'Formu Gönder', children }) {
+export default function FormScaffold({ icon, tone, title, subtitle, department, setDepartment, errors = {}, serverError, onSubmit, loading, submitText = 'Formu Gönder', children, nameLabel = 'Çalışan Adı', showDepartment = true }) {
     const user = useAuthStore((s) => s.user);
     return (
         <Screen>
@@ -23,9 +23,11 @@ export default function FormScaffold({ icon, tone, title, subtitle, department, 
                 </View>
             </Card>
             <ErrorBanner message={serverError} />
-            <Field label="Çalışan Adı" icon="user" value={user?.full_name || ''} editable={false} />
-            <Field label="Bölüm (Çalıştığı Bölüm)" icon="tool" value={department} onChangeText={setDepartment}
-                placeholder="Örn. Hat A, Talaşlı İmalat" error={errors.department} />
+            <Field label={nameLabel} icon="user" value={user?.full_name || ''} editable={false} />
+            {showDepartment ? (
+                <Field label="Bölüm (Çalıştığı Bölüm)" icon="tool" value={department} onChangeText={setDepartment}
+                    placeholder="Örn. Hat A, Talaşlı İmalat" error={errors.department} />
+            ) : null}
             {children}
             <Button title={submitText} onPress={onSubmit} loading={loading} icon="check" style={{ marginTop: space.sm }} />
         </Screen>

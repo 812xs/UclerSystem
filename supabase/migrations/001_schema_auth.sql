@@ -127,6 +127,21 @@ create table if not exists leave_forms (
 create index if not exists idx_leave_user on leave_forms (user_id, created_at desc);
 create index if not exists idx_leave_date on leave_forms (leave_date);
 
+create table if not exists purchase_forms (
+    id           uuid primary key default gen_random_uuid(),
+    user_id      uuid not null references users(id) on delete restrict,
+    product_name text not null,
+    quantity     integer not null check (quantity > 0),
+    reason       text not null,
+    status       form_status not null default 'pending',
+    reviewed_by  uuid references users(id),
+    reviewed_at  timestamptz,
+    review_note  text,
+    created_at   timestamptz not null default now()
+);
+create index if not exists idx_purchase_user on purchase_forms (user_id, created_at desc);
+create index if not exists idx_purchase_created on purchase_forms (created_at);
+
 create table if not exists status_reports (
     id          uuid primary key default gen_random_uuid(),
     user_id     uuid not null references users(id) on delete restrict,
@@ -224,6 +239,7 @@ alter table part_operations     enable row level security;
 alter table part_operation_logs enable row level security;
 alter table overtime_forms      enable row level security;
 alter table leave_forms         enable row level security;
+alter table purchase_forms      enable row level security;
 alter table status_reports      enable row level security;
 alter table authorized_devices  enable row level security;
 alter table app_sessions        enable row level security;
