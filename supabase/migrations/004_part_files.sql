@@ -41,8 +41,8 @@ returns uuid language plpgsql security definer
 set search_path = public, extensions as $$
 declare v_data bytea; v_id uuid;
 begin
-    perform _require_rank(p_token, 50);
-    if not exists (select 1 from parts where id = p_part_id) then raise exception 'UCLER:Parça bulunamadı.'; end if;
+    perform _require_mgmt(p_token, 50);
+    if not exists (select 1 from parts where id = p_part_id and deleted_at is null) then raise exception 'UCLER:Parça bulunamadı.'; end if;
     v_data := decode(p_data, 'base64');
     if length(v_data) > 4 * 1024 * 1024 then raise exception 'UCLER:Resim çok büyük.'; end if;
     delete from part_files where part_id = p_part_id and source_path = coalesce(p_source_path, '') and page = p_page;
@@ -57,6 +57,6 @@ create or replace function mgmt_remove_part_file(p_token text, p_file_id uuid)
 returns void language plpgsql security definer
 set search_path = public, extensions as $$
 begin
-    perform _require_rank(p_token, 50);
+    perform _require_mgmt(p_token, 50);
     delete from part_files where id = p_file_id;
 end $$;

@@ -9,6 +9,8 @@ const cfg = {
   addLabel: 'Parça Oluştur', noun: 'Parça', emptyText: 'İlk parçayı oluşturun ve QR kodunu yazdırın.',
   load: () => rpcAuth('mgmt_list_parts'),
   toggle: (r) => rpcAuth('mgmt_update_part', { p_part_id: r.id, p_name: r.name, p_drawing_number: r.drawing_number, p_is_active: !r.is_active }),
+  remove: (r) => rpcAuth('mgmt_delete_part', { p_part_id: r.id }),
+  removeText: (r) => `${r.name} parçası silinsin mi? Listeden kalkar, QR kodu geçersiz olur ve resimleri silinir; geçmiş üretim kayıtları korunur. Geri alınamaz.`,
   FormModal: PartFormModal,
   columns: [
     { key: 'name', label: 'Parça', render: (r) => <b>{r.name}</b> },

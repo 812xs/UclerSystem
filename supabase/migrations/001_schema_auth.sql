@@ -50,7 +50,10 @@ create table if not exists machines (
     is_active  boolean not null default true,
     created_at timestamptz not null default now()
 );
-create unique index if not exists uq_machines_name on machines (lower(name));
+alter table machines add column if not exists deleted_at timestamptz;
+-- Silinen makinanın adı yeniden kullanılabilsin.
+drop index if exists uq_machines_name;
+create unique index uq_machines_name on machines (lower(name)) where deleted_at is null;
 
 create table if not exists parts (
     id             uuid primary key default gen_random_uuid(),
@@ -60,6 +63,7 @@ create table if not exists parts (
     is_active      boolean not null default true,
     created_at     timestamptz not null default now()
 );
+alter table parts add column if not exists deleted_at timestamptz;
 
 -- "Makinalarım": çalışanın QR okutarak listesine eklediği makinalar
 create table if not exists part_files (
@@ -343,6 +347,20 @@ begin
     u := _session_user(p_token);
     if _role_rank(u.role) < p_min then
         raise exception 'UCLER:Bu işlem için yetkiniz yok.';
+    end if;
+    return u;
+end $$;
+
+-- Yönetim paneli: Teknik Ofis yalnızca masaüstünden girer; mobilde Müdür, Kurucu, Geliştirici.
+create or replace function _require_mgmt(p_token text, p_min int) returns users
+language plpgsql security definer
+set search_path = public, extensions as $$
+declare u users;
+begin
+    u := _require_rank(p_token, p_min);
+    if u.role = 'tech_office' and exists (
+        select 1 from app_sessions where token_hash = _sha(p_token) and client = 'mobile') then
+        raise exception 'UCLER:Mobil yönetim paneline yalnızca Müdür, Kurucu ve Geliştirici erişebilir.';
     end if;
     return u;
 end $$;

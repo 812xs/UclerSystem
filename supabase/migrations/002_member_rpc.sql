@@ -36,7 +36,7 @@ set search_path = public, extensions as $$
 declare u users; m machines; v_cnt int;
 begin
     u := _session_user(p_token);
-    select * into m from machines where qr_token = _qr_uuid(p_qr);
+    select * into m from machines where qr_token = _qr_uuid(p_qr) and deleted_at is null;
     if not found then raise exception 'UCLER:Makina bulunamadı.'; end if;
     if not m.is_active then raise exception 'UCLER:Bu makina pasif durumda.'; end if;
 
@@ -68,7 +68,7 @@ set search_path = public, extensions as $$
 declare u users; p parts; o part_operations;
 begin
     u := _session_user(p_token);
-    select * into p from parts where qr_token = _qr_uuid(p_qr);
+    select * into p from parts where qr_token = _qr_uuid(p_qr) and deleted_at is null;
     if not found then raise exception 'UCLER:Parça bulunamadı.'; end if;
     if not p.is_active then raise exception 'UCLER:Bu parça pasif durumda.'; end if;
 

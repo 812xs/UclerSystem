@@ -79,10 +79,12 @@ export const listAllMachines = () => rpcAuth('mgmt_list_machines');
 export const createMachine = (name, area) => rpcAuth('mgmt_create_machine', { p_name: name, p_area: area });
 export const updateMachine = (id, name, area, isActive) =>
     rpcAuth('mgmt_update_machine', { p_machine_id: id, p_name: name, p_area: area, p_is_active: isActive });
+export const deleteMachine = (id) => rpcAuth('mgmt_delete_machine', { p_machine_id: id });
 export const listAllParts = () => rpcAuth('mgmt_list_parts');
 export const createPart = (name, drawingNumber) => rpcAuth('mgmt_create_part', { p_name: name, p_drawing_number: drawingNumber });
 export const updatePart = (id, name, drawingNumber, isActive) =>
     rpcAuth('mgmt_update_part', { p_part_id: id, p_name: name, p_drawing_number: drawingNumber, p_is_active: isActive });
+export const deletePart = (id) => rpcAuth('mgmt_delete_part', { p_part_id: id });
 export const getActiveOperations = () => rpcAuth('mgmt_active_operations');
 export const getCompletedOperations = () => rpcAuth('mgmt_completed_operations', { p_limit: 100 });
 export const getPartRoute = (partId) => rpcAuth('mgmt_part_route', { p_part_id: partId });

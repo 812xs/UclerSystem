@@ -8,7 +8,7 @@ set search_path = public, extensions as $$
 declare
     v_o int; v_l int; v_s int; v_p int; v_latest timestamptz;
 begin
-    perform _require_rank(p_token, 50);
+    perform _require_mgmt(p_token, 50);
     select count(*) into v_o from overtime_forms where status = 'pending';
     select count(*) into v_l from leave_forms where status = 'pending';
     select count(*) into v_s from status_reports where status = 'open';

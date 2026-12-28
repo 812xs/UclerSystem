@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { parseQr, parseDeviceQr } from '../src/utils/qr.js';
-import { formatDate, toIsoDate, fromIsoDate, timeAgo, roleRank, greeting } from '../src/utils/format.js';
+import { formatDate, toIsoDate, fromIsoDate, timeAgo, roleRank, greeting, canUseMobilePanel } from '../src/utils/format.js';
 
 const u = '6d02034c-2922-46ff-8af9-4905162b7200';
 assert.deepEqual(parseQr(`UCLERQR:M:${u}`, 'M'), { token: u, error: null });
@@ -16,6 +16,7 @@ assert.equal(formatDate('2026-12-21'), '21 Aralık 2026');
 assert.equal(toIsoDate(fromIsoDate('2026-01-05')), '2026-01-05');
 assert.equal(timeAgo('2026-12-21T10:00:00Z', Date.parse('2026-12-21T12:10:00Z')), '2 sa önce');
 assert.equal(roleRank('tech_office'), 100);
+assert.deepEqual(['founder', 'developer', 'manager', 'tech_office', 'worker'].map(canUseMobilePanel), [true, true, true, false, false]);
 assert.equal(greeting(new Date(2026, 0, 1, 9)), 'Günaydın');
 console.log('utils tests OK');
 

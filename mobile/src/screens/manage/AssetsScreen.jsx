@@ -1,10 +1,10 @@
 import React, { useCallback, useState } from 'react';
 import { Switch, Text, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
-import { Button, Card, Chip, EmptyState, ErrorBanner, Field, IconBadge, Screen, Sheet, FadeIn } from '../../components/ui';
+import { Button, Card, Chip, ConfirmModal, EmptyState, ErrorBanner, Field, IconBadge, Screen, Sheet, FadeIn } from '../../components/ui';
 import { showToast } from '../../components/Toast';
 import { useLoad } from '../../hooks';
-import { createMachine, createPart, listAllMachines, listAllParts, updateMachine, updatePart } from '../../services/api';
+import { createMachine, createPart, deleteMachine, deletePart, listAllMachines, listAllParts, updateMachine, updatePart } from '../../services/api';
 import { colors, font } from '../../theme';
 import { Segments } from './common';
 
@@ -14,6 +14,7 @@ export default function AssetsScreen() {
     const [qr, setQr] = useState(null);
     const [error2, setError2] = useState('');
     const [saving, setSaving] = useState(false);
+    const [removing, setRemoving] = useState(null); // {id, name}
     const isMachine = kind === 'machine';
     const loader = useCallback(async () => {
         const res = await (kind === 'machine' ? listAllMachines() : listAllParts());
@@ -37,6 +38,14 @@ export default function AssetsScreen() {
         if (res.error) return setError2(res.error);
         showToast('Kaydedildi.');
         setForm(null);
+        reload();
+        return undefined;
+    };
+    const remove = async () => {
+        const res = await (isMachine ? deleteMachine : deletePart)(removing.id);
+        setRemoving(null);
+        if (res.error) return showToast(res.error, 'error');
+        showToast('Silindi.');
         reload();
         return undefined;
     };
@@ -82,6 +91,10 @@ export default function AssetsScreen() {
                             </View>
                         ) : null}
                         <Button title="Kaydet" onPress={save} loading={saving} />
+                        {form.id ? (
+                            <Button title={isMachine ? 'Makinayı Sil' : 'Parçayı Sil'} variant="dangerSoft" style={{ marginTop: 10 }}
+                                onPress={() => { setRemoving({ id: form.id, name: form.name }); setForm(null); }} />
+                        ) : null}
                     </>
                 ) : null}
             </Sheet>
@@ -93,6 +106,9 @@ export default function AssetsScreen() {
                     </View>
                 ) : null}
             </Sheet>
+            <ConfirmModal visible={!!removing} title={isMachine ? 'Makinayı sil' : 'Parçayı sil'} danger confirmText="Sil"
+                message={`${removing?.name || ''} silinsin mi? QR kodu geçersiz olur; geçmiş kayıtlar korunur. Geri alınamaz.`}
+                onConfirm={remove} onCancel={() => setRemoving(null)} />
         </Screen>
     );
 }

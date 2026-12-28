@@ -76,7 +76,8 @@ export function greeting(date = new Date()) {
 
 export const firstName = (full) => String(full || '').trim().split(/\s+/)[0] || '';
 
-export const isManager = (role) => roleRank(role) >= 50;
+/** Mobil yönetim paneli: Müdür, Kurucu, Geliştirici (Teknik Ofis yalnızca masaüstünden). */
+export const canUseMobilePanel = (role) => ['founder', 'developer', 'manager'].includes(role);
 /** Atanabilecek roller: tam yetkililer (100) hepsini, diğerleri yalnızca kendinden düşükleri. */
 export const assignableRoles = (myRole) => ['founder', 'developer', 'tech_office', 'manager', 'worker']
     .filter((r) => roleRank(myRole) >= 100 || roleRank(r) < roleRank(myRole));

@@ -27,7 +27,7 @@ import ReportsScreen from '../screens/manage/ReportsScreen';
 import StaffScreen from '../screens/manage/StaffScreen';
 import useAuthStore from '../store/authStore';
 import usePendingStore, { refreshPending } from '../store/pendingStore';
-import { isManager } from '../utils/format';
+import { canUseMobilePanel } from '../utils/format';
 import { colors } from '../theme';
 
 const Tab = createBottomTabNavigator();
@@ -93,7 +93,7 @@ const TAB_ICONS = { 'Ana Sayfa': 'home', 'Makinalarım': 'cog', 'Parçalarım': 
 
 function Tabs() {
     const insets = useSafeAreaInsets();
-    const manager = useAuthStore((s) => isManager(s.user?.role));
+    const manager = useAuthStore((s) => canUseMobilePanel(s.user?.role));
     const pending = usePendingStore((s) => s.total);
     useEffect(() => {
         if (!manager) return undefined;

@@ -17,7 +17,7 @@ begin
         join pg_namespace n on n.oid = p.pronamespace
         where n.nspname = 'public'
           and p.prokind = 'f'
-          and p.proname ~ '^(app|me|mgmt|device|desktop)_|^_(delete_user|keep_one_admin|b64|can_manage|role_rank|is_desktop_role|d|hours|sha|pw_match|pw_taken|user_json|session_user|require_rank|create_session)$'
+          and p.proname ~ '^(app|me|mgmt|device|desktop)_|^_(delete_user|keep_one_admin|b64|can_manage|role_rank|is_desktop_role|d|hours|sha|pw_match|pw_taken|user_json|session_user|require_rank|require_mgmt|create_session)$'
     loop
         execute 'drop function if exists ' || r.sig || ' cascade';
     end loop;
@@ -82,7 +82,10 @@ create table if not exists machines (
     is_active  boolean not null default true,
     created_at timestamptz not null default now()
 );
-create unique index if not exists uq_machines_name on machines (lower(name));
+alter table machines add column if not exists deleted_at timestamptz;
+-- Silinen makinanın adı yeniden kullanılabilsin.
+drop index if exists uq_machines_name;
+create unique index uq_machines_name on machines (lower(name)) where deleted_at is null;
 
 create table if not exists parts (
     id             uuid primary key default gen_random_uuid(),
@@ -92,6 +95,7 @@ create table if not exists parts (
     is_active      boolean not null default true,
     created_at     timestamptz not null default now()
 );
+alter table parts add column if not exists deleted_at timestamptz;
 
 -- "Makinalarım": çalışanın QR okutarak listesine eklediği makinalar
 create table if not exists part_files (
@@ -379,6 +383,20 @@ begin
     return u;
 end $$;
 
+-- Yönetim paneli: Teknik Ofis yalnızca masaüstünden girer; mobilde Müdür, Kurucu, Geliştirici.
+create or replace function _require_mgmt(p_token text, p_min int) returns users
+language plpgsql security definer
+set search_path = public, extensions as $$
+declare u users;
+begin
+    u := _require_rank(p_token, p_min);
+    if u.role = 'tech_office' and exists (
+        select 1 from app_sessions where token_hash = _sha(p_token) and client = 'mobile') then
+        raise exception 'UCLER:Mobil yönetim paneline yalnızca Müdür, Kurucu ve Geliştirici erişebilir.';
+    end if;
+    return u;
+end $$;
+
 create or replace function _create_session(p_user_id uuid, p_client text, p_device uuid default null)
 returns text language plpgsql security definer
 set search_path = public, extensions as $$
@@ -533,7 +551,7 @@ set search_path = public, extensions as $$
 declare u users; m machines; v_cnt int;
 begin
     u := _session_user(p_token);
-    select * into m from machines where qr_token = _qr_uuid(p_qr);
+    select * into m from machines where qr_token = _qr_uuid(p_qr) and deleted_at is null;
     if not found then raise exception 'UCLER:Makina bulunamadı.'; end if;
     if not m.is_active then raise exception 'UCLER:Bu makina pasif durumda.'; end if;
 
@@ -565,7 +583,7 @@ set search_path = public, extensions as $$
 declare u users; p parts; o part_operations;
 begin
     u := _session_user(p_token);
-    select * into p from parts where qr_token = _qr_uuid(p_qr);
+    select * into p from parts where qr_token = _qr_uuid(p_qr) and deleted_at is null;
     if not found then raise exception 'UCLER:Parça bulunamadı.'; end if;
     if not p.is_active then raise exception 'UCLER:Bu parça pasif durumda.'; end if;
 
@@ -814,7 +832,7 @@ language plpgsql security definer
 set search_path = public, extensions as $$
 declare c users;
 begin
-    c := _require_rank(p_token, case when p_scope = 'staff' then 70 else 50 end);
+    c := _require_mgmt(p_token, case when p_scope = 'staff' then 70 else 50 end);
     return coalesce((
         select jsonb_agg(_user_json(x) order by x.created_at desc)
         from users x
@@ -830,7 +848,7 @@ set search_path = public, extensions as $$
 declare c users; r user_role; n users;
         v_name text := btrim(coalesce(p_full_name, ''));
 begin
-    c := _require_rank(p_token, 50);
+    c := _require_mgmt(p_token, 50);
     begin r := p_role::user_role;
     exception when others then raise exception 'UCLER:Geçersiz rol.'; end;
 
@@ -862,7 +880,7 @@ returns jsonb language plpgsql security definer
 set search_path = public, extensions as $$
 declare c users; t users; r user_role; v_name text := btrim(coalesce(p_full_name, '')); v_old_role user_role;
 begin
-    c := _require_rank(p_token, 50);
+    c := _require_mgmt(p_token, 50);
     select * into t from users where id = p_user_id and deleted_at is null for update;
     if not found then raise exception 'UCLER:Kullanıcı bulunamadı.'; end if;
     -- Kişi kendi hesabında da işlem yapabilir.
@@ -925,7 +943,7 @@ returns void language plpgsql security definer
 set search_path = public, extensions as $$
 declare c users; t users;
 begin
-    c := _require_rank(p_token, 50);
+    c := _require_mgmt(p_token, 50);
     select * into t from users where id = p_user_id and deleted_at is null for update;
     if not found then raise exception 'UCLER:Kullanıcı bulunamadı.'; end if;
     if t.id <> c.id then
@@ -967,14 +985,14 @@ create or replace function mgmt_list_machines(p_token text) returns jsonb
 language plpgsql security definer
 set search_path = public, extensions as $$
 begin
-    perform _require_rank(p_token, 50);
+    perform _require_mgmt(p_token, 50);
     return coalesce((
         select jsonb_agg(_machine_json(m) || jsonb_build_object(
             'active_jobs', (select count(*) from part_operations o
                             where o.machine_id = m.id and o.status = 'in_progress'),
             'user_count', (select count(*) from user_machines um where um.machine_id = m.id))
             order by m.created_at desc)
-        from machines m), '[]'::jsonb);
+        from machines m where m.deleted_at is null), '[]'::jsonb);
 end $$;
 
 create or replace function mgmt_create_machine(p_token text, p_name text, p_area text default null)
@@ -982,9 +1000,9 @@ returns jsonb language plpgsql security definer
 set search_path = public, extensions as $$
 declare m machines; v_name text := btrim(coalesce(p_name, '')); v_area text := nullif(btrim(coalesce(p_area, '')), '');
 begin
-    perform _require_rank(p_token, 50);
+    perform _require_mgmt(p_token, 50);
     if v_name = '' then raise exception 'UCLER:Makina adı boş olamaz.'; end if;
-    if exists (select 1 from machines where lower(name) = lower(v_name)) then
+    if exists (select 1 from machines where lower(name) = lower(v_name) and deleted_at is null) then
         raise exception 'UCLER:Bu isimde bir makina zaten var.';
     end if;
     insert into machines (name, area) values (v_name, v_area) returning * into m;
@@ -997,15 +1015,30 @@ returns jsonb language plpgsql security definer
 set search_path = public, extensions as $$
 declare m machines; v_name text := btrim(coalesce(p_name, '')); v_area text := nullif(btrim(coalesce(p_area, '')), '');
 begin
-    perform _require_rank(p_token, 50);
+    perform _require_mgmt(p_token, 50);
     if v_name = '' then raise exception 'UCLER:Makina adı boş olamaz.'; end if;
-    if exists (select 1 from machines where lower(name) = lower(v_name) and id <> p_machine_id) then
+    if exists (select 1 from machines where lower(name) = lower(v_name) and id <> p_machine_id and deleted_at is null) then
         raise exception 'UCLER:Bu isimde bir makina zaten var.';
     end if;
     update machines set name = v_name, area = v_area, is_active = coalesce(p_is_active, is_active)
-        where id = p_machine_id returning * into m;
+        where id = p_machine_id and deleted_at is null returning * into m;
     if not found then raise exception 'UCLER:Makina bulunamadı.'; end if;
     return _machine_json(m);
+end $$;
+
+-- Silme: kayıt listelerden kalkar, QR kodu geçersiz olur; iş geçmişi ve raporlar korunur.
+create or replace function mgmt_delete_machine(p_token text, p_machine_id uuid)
+returns void language plpgsql security definer
+set search_path = public, extensions as $$
+begin
+    perform _require_mgmt(p_token, 50);
+    perform 1 from machines where id = p_machine_id and deleted_at is null for update;
+    if not found then raise exception 'UCLER:Makina bulunamadı.'; end if;
+    if exists (select 1 from part_operations where machine_id = p_machine_id and status = 'in_progress') then
+        raise exception 'UCLER:Bu makinada devam eden iş var. İş tamamlanınca silebilirsiniz.';
+    end if;
+    update machines set is_active = false, deleted_at = now() where id = p_machine_id;
+    delete from user_machines where machine_id = p_machine_id;
 end $$;
 
 -- ---------- Parçalar ----------
@@ -1019,14 +1052,14 @@ create or replace function mgmt_list_parts(p_token text) returns jsonb
 language plpgsql security definer
 set search_path = public, extensions as $$
 begin
-    perform _require_rank(p_token, 50);
+    perform _require_mgmt(p_token, 50);
     return coalesce((
         select jsonb_agg(_part_json(p) || jsonb_build_object(
             'in_progress', exists (select 1 from part_operations o where o.part_id = p.id and o.status = 'in_progress'),
             'completed_count', (select count(*) from part_operations o where o.part_id = p.id and o.status = 'completed'),
             'file_count', (select count(*) from part_files f where f.part_id = p.id))
             order by p.created_at desc)
-        from parts p), '[]'::jsonb);
+        from parts p where p.deleted_at is null), '[]'::jsonb);
 end $$;
 
 create or replace function mgmt_create_part(p_token text, p_name text, p_drawing_number text)
@@ -1034,7 +1067,7 @@ returns jsonb language plpgsql security definer
 set search_path = public, extensions as $$
 declare p parts; v_name text := btrim(coalesce(p_name, '')); v_no text := btrim(coalesce(p_drawing_number, ''));
 begin
-    perform _require_rank(p_token, 50);
+    perform _require_mgmt(p_token, 50);
     if v_name = '' then raise exception 'UCLER:Parça adı boş olamaz.'; end if;
     if v_no = '' then raise exception 'UCLER:Parça resim numarası boş olamaz.'; end if;
     insert into parts (name, drawing_number) values (v_name, v_no) returning * into p;
@@ -1047,12 +1080,26 @@ returns jsonb language plpgsql security definer
 set search_path = public, extensions as $$
 declare p parts; v_name text := btrim(coalesce(p_name, '')); v_no text := btrim(coalesce(p_drawing_number, ''));
 begin
-    perform _require_rank(p_token, 50);
+    perform _require_mgmt(p_token, 50);
     if v_name = '' or v_no = '' then raise exception 'UCLER:Parça adı ve resim numarası gerekli.'; end if;
     update parts set name = v_name, drawing_number = v_no, is_active = coalesce(p_is_active, is_active)
-        where id = p_part_id returning * into p;
+        where id = p_part_id and deleted_at is null returning * into p;
     if not found then raise exception 'UCLER:Parça bulunamadı.'; end if;
     return _part_json(p);
+end $$;
+
+create or replace function mgmt_delete_part(p_token text, p_part_id uuid)
+returns void language plpgsql security definer
+set search_path = public, extensions as $$
+begin
+    perform _require_mgmt(p_token, 50);
+    perform 1 from parts where id = p_part_id and deleted_at is null for update;
+    if not found then raise exception 'UCLER:Parça bulunamadı.'; end if;
+    if exists (select 1 from part_operations where part_id = p_part_id and status = 'in_progress') then
+        raise exception 'UCLER:Bu parçada devam eden iş var. İş tamamlanınca silebilirsiniz.';
+    end if;
+    update parts set is_active = false, deleted_at = now() where id = p_part_id;
+    delete from part_files where part_id = p_part_id;
 end $$;
 
 -- ---------- Üretim takibi ----------
@@ -1060,7 +1107,7 @@ create or replace function mgmt_active_operations(p_token text) returns jsonb
 language plpgsql security definer
 set search_path = public, extensions as $$
 begin
-    perform _require_rank(p_token, 50);
+    perform _require_mgmt(p_token, 50);
     return coalesce((
         select jsonb_agg(jsonb_build_object(
             'id', o.id, 'part_id', o.part_id, 'part_name', p.name, 'drawing_number', p.drawing_number,
@@ -1078,7 +1125,7 @@ create or replace function mgmt_completed_operations(p_token text, p_limit int d
 language plpgsql security definer
 set search_path = public, extensions as $$
 begin
-    perform _require_rank(p_token, 50);
+    perform _require_mgmt(p_token, 50);
     return coalesce((
         select jsonb_agg(x order by (x->>'completed_at') desc) from (
             select jsonb_build_object(
@@ -1101,7 +1148,7 @@ create or replace function mgmt_part_route(p_token text, p_part_id uuid) returns
 language plpgsql security definer
 set search_path = public, extensions as $$
 begin
-    perform _require_rank(p_token, 50);
+    perform _require_mgmt(p_token, 50);
     return coalesce((
         select jsonb_agg(jsonb_build_object(
             'id', l.id, 'action', l.action, 'worker_name', u.full_name,
@@ -1121,7 +1168,7 @@ returns jsonb language plpgsql security definer
 set search_path = public, extensions as $$
 declare v_lim int := greatest(1, least(coalesce(p_limit, 300), 1000));
 begin
-    perform _require_rank(p_token, 50);
+    perform _require_mgmt(p_token, 50);
     if p_type = 'overtime' then
         return coalesce((select jsonb_agg(x order by (x->>'created_at') desc) from (
             select jsonb_build_object('id', f.id, 'user_name', u.full_name,
@@ -1172,7 +1219,7 @@ returns void language plpgsql security definer
 set search_path = public, extensions as $$
 declare c users; v_note text := nullif(btrim(coalesce(p_note, '')), '');
 begin
-    c := _require_rank(p_token, 50);
+    c := _require_mgmt(p_token, 50);
     if p_type in ('overtime', 'leave', 'purchase') then
         if p_decision not in ('approved', 'rejected', 'pending') then
             raise exception 'UCLER:Geçersiz karar.';
@@ -1207,7 +1254,7 @@ language plpgsql security definer
 set search_path = public, extensions as $$
 declare v_today date := _d(now());
 begin
-    perform _require_rank(p_token, 50);
+    perform _require_mgmt(p_token, 50);
     return jsonb_build_object(
         'counts', jsonb_build_object(
             'workers',  (select count(*) from users where role = 'worker' and is_active),
@@ -1249,7 +1296,7 @@ create or replace function mgmt_report(p_token text, p_from date, p_to date) ret
 language plpgsql security definer
 set search_path = public, extensions as $$
 begin
-    perform _require_rank(p_token, 50);
+    perform _require_mgmt(p_token, 50);
     if p_from is null or p_to is null or p_to < p_from then
         raise exception 'UCLER:Tarih aralığı geçersiz.';
     end if;
@@ -1451,8 +1498,8 @@ returns uuid language plpgsql security definer
 set search_path = public, extensions as $$
 declare v_data bytea; v_id uuid;
 begin
-    perform _require_rank(p_token, 50);
-    if not exists (select 1 from parts where id = p_part_id) then raise exception 'UCLER:Parça bulunamadı.'; end if;
+    perform _require_mgmt(p_token, 50);
+    if not exists (select 1 from parts where id = p_part_id and deleted_at is null) then raise exception 'UCLER:Parça bulunamadı.'; end if;
     v_data := decode(p_data, 'base64');
     if length(v_data) > 4 * 1024 * 1024 then raise exception 'UCLER:Resim çok büyük.'; end if;
     delete from part_files where part_id = p_part_id and source_path = coalesce(p_source_path, '') and page = p_page;
@@ -1467,7 +1514,7 @@ create or replace function mgmt_remove_part_file(p_token text, p_file_id uuid)
 returns void language plpgsql security definer
 set search_path = public, extensions as $$
 begin
-    perform _require_rank(p_token, 50);
+    perform _require_mgmt(p_token, 50);
     delete from part_files where id = p_file_id;
 end $$;
 
@@ -1481,7 +1528,7 @@ set search_path = public, extensions as $$
 declare
     v_o int; v_l int; v_s int; v_p int; v_latest timestamptz;
 begin
-    perform _require_rank(p_token, 50);
+    perform _require_mgmt(p_token, 50);
     select count(*) into v_o from overtime_forms where status = 'pending';
     select count(*) into v_l from leave_forms where status = 'pending';
     select count(*) into v_s from status_reports where status = 'open';
